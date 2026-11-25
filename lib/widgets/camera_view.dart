@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'camera_stream.dart';
 
 /// Область просмотра: реальный поток ESP32-CAM или демо-кадр.
 class CameraViewport extends StatelessWidget {
@@ -88,86 +88,75 @@ class Esp32CameraView extends StatefulWidget {
 class _Esp32CameraViewState extends State<Esp32CameraView> {
   Uint8List? _frameBytes;
   String? _error;
-  HttpClient? _client;
-  StreamSubscription<List<int>>? _subscription;
+  StreamSubscription<Uint8List>? _subscription;
+  var _attempt = 0;
 
   @override
   void initState() {
     super.initState();
-    _connectStream();
+    _subscription = _open();
   }
 
   @override
   void didUpdateWidget(covariant Esp32CameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.streamUrl != widget.streamUrl) {
-      _disconnect();
-      _connectStream();
+      setState(() {
+        _error = null;
+        _frameBytes = null;
+      });
+      _restart();
     }
   }
 
   @override
   void dispose() {
-    _disconnect();
+    _cancel();
     super.dispose();
   }
 
-  void _disconnect() {
+  void _cancel() {
     _subscription?.cancel();
-    _client?.close(force: true);
+    _subscription = null;
   }
 
-  Future<void> _connectStream() async {
+  void _restart() {
+    _cancel();
+    _subscription = _open();
+  }
+
+  StreamSubscription<Uint8List> _open() {
+    final attempt = ++_attempt;
+    final url = widget.streamUrl;
+
+    return openMjpegStream(url).listen(
+      (frame) {
+        if (!mounted || attempt != _attempt) return;
+        setState(() {
+          _frameBytes = frame;
+          _error = null;
+        });
+      },
+      onError: (Object _) {
+        if (!mounted || attempt != _attempt) return;
+        setState(() {
+          _error = _frameBytes == null
+              ? 'Не удалось подключиться к $url'
+              : 'Поток ESP32-CAM прерван';
+        });
+      },
+      onDone: () {
+        if (!mounted || attempt != _attempt) return;
+        setState(() {
+          _error ??= 'Камера завершила передачу';
+        });
+      },
+    );
+  }
+
+  void _retry() {
     setState(() => _error = null);
-    try {
-      _client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
-      final request = await _client!.getUrl(Uri.parse(widget.streamUrl));
-      final response = await request.close();
-
-      final buffer = <int>[];
-      _subscription = response.listen(
-        (chunk) {
-          buffer.addAll(chunk);
-          if (buffer.length > 600000) {
-            buffer.clear();
-            return;
-          }
-
-          var soi = -1;
-          for (var i = 0; i < buffer.length - 1; i++) {
-            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD8) {
-              soi = i;
-              break;
-            }
-          }
-          if (soi == -1) return;
-
-          var eoi = -1;
-          for (var i = soi + 2; i < buffer.length - 1; i++) {
-            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD9) {
-              eoi = i;
-              break;
-            }
-          }
-
-          if (eoi != -1) {
-            final jpeg = Uint8List.fromList(buffer.sublist(soi, eoi + 2));
-            buffer.removeRange(0, eoi + 2);
-            if (mounted) setState(() => _frameBytes = jpeg);
-          }
-        },
-        onError: (_) {
-          if (mounted) setState(() => _error = 'Поток ESP32-CAM прерван');
-        },
-        onDone: () {
-          if (mounted) setState(() => _error = 'Камера завершила передачу');
-        },
-      );
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Не удалось подключиться к ${widget.streamUrl}');
-      }
-    }
+    _restart();
   }
 
   @override
@@ -188,7 +177,7 @@ class _Esp32CameraViewState extends State<Esp32CameraView> {
               ),
             ),
             TextButton(
-              onPressed: _connectStream,
+              onPressed: _retry,
               child: const Text('Переподключить'),
             ),
           ],

@@ -46,6 +46,17 @@ flutter test
 flutter build apk --release
 ```
 
+Веб-сборка:
+
+```sh
+flutter create --platforms=web .
+flutter build web --release
+```
+
+Результат лежит в `build/web`, открывается любым статическим сервером.
+В вебе MJPEG-поток камеры недоступен (нужен `dart:io`), поэтому реальная
+камера работает только в мобильном приложении, а демо-режим — везде.
+
 APK собирается и в GitHub Actions: при `push` в `main` воркфлоу
 `.github/workflows/build.yml` создаёт Android-проект, включает
 `usesCleartextTraffic` для локальной сети и загружает артефакт `smart-plant-apk`.

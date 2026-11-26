@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/diseases.dart';
+import '../data/regions.dart';
 import '../models/disease.dart';
 import '../models/journal_event.dart';
 import '../models/prognosis_item.dart';
@@ -29,7 +30,7 @@ class AppState extends ChangeNotifier {
   String espIp = '192.168.4.1';
   String camUrl = 'http://192.168.4.1:81/stream';
   bool demoMode = true;
-  String regionId = 'kz_all';
+  String regionId = kWorldId;
   Thresholds thresholds = const Thresholds();
 
   bool connected = false;
@@ -296,9 +297,12 @@ class AppState extends ChangeNotifier {
         reasons.add('Активна в сезон: ${season.label}');
       }
 
-      if (regionId != 'kz_all' && disease.regions.contains(regionId)) {
+      final regionSpecific = regionId != kWorldId &&
+          !disease.regions.contains(kWorldId) &&
+          disease.coversRegion(regionId);
+      if (regionSpecific) {
         score += 12;
-        reasons.add('Распространена в выбранном регионе');
+        reasons.add('Чаще встречается в выбранном регионе');
       }
 
       if (reasons.isEmpty) {

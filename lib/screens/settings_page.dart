@@ -118,16 +118,39 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: Gap.xl),
         const SectionHeader('Регион'),
         AppCard(
-          child: Wrap(
-            spacing: Gap.sm,
-            runSpacing: Gap.sm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final region in kRegions)
-                SelectableChip(
-                  label: region.name,
-                  selected: state.regionId == region.id,
-                  onSelected: (_) => state.setRegion(region.id),
+              Wrap(
+                spacing: Gap.sm,
+                runSpacing: Gap.sm,
+                children: [
+                  for (final region in topLevelRegions())
+                    SelectableChip(
+                      label: region.name,
+                      selected: countryIdOf(state.regionId) == region.id,
+                      onSelected: (_) => state.setRegion(region.id),
+                    ),
+                ],
+              ),
+              if (childRegions(countryIdOf(state.regionId)).isNotEmpty) ...[
+                const SizedBox(height: Gap.md),
+                const Divider(),
+                const SizedBox(height: Gap.md),
+                Wrap(
+                  spacing: Gap.sm,
+                  runSpacing: Gap.sm,
+                  children: [
+                    for (final area
+                        in childRegions(countryIdOf(state.regionId)))
+                      SelectableChip(
+                        label: area.name,
+                        selected: state.regionId == area.id,
+                        onSelected: (_) => state.setRegion(area.id),
+                      ),
+                  ],
                 ),
+              ],
             ],
           ),
         ),

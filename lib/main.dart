@@ -45,19 +45,21 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
-    final pages = [
-      MonitorPage(state: state),
-      PrognosisPage(state: state),
-      DiseasesPage(state: state),
-      JournalPage(state: state),
-      SettingsPage(state: state),
-    ];
 
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
           listenable: state,
-          builder: (context, _) => IndexedStack(index: _index, children: pages),
+          builder: (context, _) {
+            final pages = [
+              MonitorPage(state: state),
+              PrognosisPage(state: state),
+              DiseasesPage(state: state),
+              JournalPage(state: state),
+              SettingsPage(state: state),
+            ];
+            return IndexedStack(index: _index, children: pages);
+          },
         ),
       ),
       bottomNavigationBar: NavigationBar(

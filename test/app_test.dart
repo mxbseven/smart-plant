@@ -55,4 +55,45 @@ void main() {
 
     state.dispose();
   });
+
+  testWidgets('выбор страны показывает её области', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final state = await AppState.load();
+
+    tester.view.physicalSize = const Size(412 * 2.75, 915 * 2.75);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(SmartPlantApp(state: state));
+    await tester.pump();
+
+    await tester.tap(find.byType(NavigationDestination).at(4));
+    await tester.pump();
+
+    await tester.drag(find.text('Регион'), const Offset(0, -300));
+    await tester.pump();
+
+    // Области Казахстана скрыты, пока выбран весь мир.
+    expect(find.text('Акмолинская область'), findsNothing);
+
+    await tester.tap(find.text('Казахстан'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(state.regionId, 'kz');
+
+    await tester.drag(find.text('Казахстан'), const Offset(0, -300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Акмолинская область'), findsOneWidget);
+    expect(find.text('Казахстан'), findsOneWidget);
+
+    await tester.tap(find.text('Акмолинская область'));
+    await tester.pump();
+
+    expect(state.regionId, 'akmola');
+
+    state.dispose();
+  });
 }

@@ -24,7 +24,7 @@ class _DiseasesPageState extends State<DiseasesPage> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
-    final hasOwnRegion = state.regionId != 'kz_all';
+    final hasOwnRegion = state.regionId != kWorldId;
     final query = _query.trim().toLowerCase();
 
     final items = kDiseasesDatabase.where((disease) {
@@ -126,7 +126,7 @@ class _DiseaseTile extends StatelessWidget {
   final VoidCallback onToggle;
 
   String get _regions {
-    if (disease.regions.contains('kz_all')) return 'Весь Казахстан';
+    if (disease.regions.contains(kWorldId)) return 'Весь мир';
     return disease.regions.map((id) => regionById(id).name).join(', ');
   }
 

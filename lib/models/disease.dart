@@ -1,3 +1,5 @@
+import '../data/regions.dart';
+
 enum RiskLevel { low, medium, high, critical }
 
 extension RiskLevelText on RiskLevel {
@@ -60,7 +62,7 @@ class PlantDisease {
   final String name;
   final String summary;
 
-  /// Идентификаторы регионов, 'kz_all' означает весь Казахстан.
+  /// Идентификаторы регионов, 'world' означает повсеместное распространение.
   final List<String> regions;
 
   final RiskLevel risk;
@@ -76,10 +78,16 @@ class PlantDisease {
 
   final bool Function(int soil, double temp, int humidity) isConditionActive;
 
-  bool coversRegion(String regionId) =>
-      regionId == 'kz_all' ||
-      regions.contains('kz_all') ||
-      regions.contains(regionId);
+  /// Болезнь относится к выбранному региону.
+  ///
+  /// Повсеместная болезнь видна всегда, болезнь страны — во всех её
+  /// областях.
+  bool coversRegion(String regionId) {
+    if (regionId == kWorldId || regions.contains(kWorldId)) return true;
+    if (regions.contains(regionId)) return true;
+    final parent = regionById(regionId).parent;
+    return parent != null && regions.contains(parent);
+  }
 
   bool activeInSeason(Season season) => seasons.contains(season);
 }

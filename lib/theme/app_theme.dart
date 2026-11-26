@@ -20,9 +20,9 @@ abstract final class Corners {
 
 /// Цвета интерфейса.
 abstract final class Palette {
-  static const Color accent = Color(0xFF00A878);
-  static const Color accentInk = Color(0xFF00785A);
-  static const Color accentSoft = Color(0x1F00A878);
+  static const Color accent = Color(0xFF00785A);
+  static const Color accentInk = Color(0xFF005C46);
+  static const Color accentSoft = Color(0x1F00785A);
 
   static const Color background = Color(0xFFF4F6F9);
   static const Color surface = Color(0xFFFFFFFF);
@@ -45,9 +45,8 @@ abstract final class Palette {
   static const Color blueSoft = Color(0x1F1D4ED8);
 
   static const Color soil = Color(0xFF0E7490);
-  static const Color soilSoft = Color(0x1F0E7490);
-  static const Color temperature = Color(0xFFB45309);
-  static const Color air = Color(0xFF00785A);
+  static const Color temperature = Color(0xFFEA580C);
+  static const Color air = Color(0xFF1D4ED8);
 
   static const Color camera = Color(0xFF14161A);
 }

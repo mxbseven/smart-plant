@@ -1,6 +1,11 @@
 import '../models/disease.dart';
 
-/// База болезней по регионам Казахстана.
+/// База болезней.
+///
+/// Распределение по регионам следует климату, при котором болезнь
+/// срабатывает по показаниям датчиков. Болезни, которым нужна устойчивая
+/// прохлада и сырость на улице, отмечены для прохладной влажной зоны;
+/// остальные создают микроклимат теплицы и почвы, поэтому повсеместны.
 ///
 /// Порядок условий задан так, как их читают датчики проекта:
 /// почва (0-100%), температура (°C), влажность воздуха (0-100%).
@@ -9,7 +14,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'spider_mite',
     name: 'Паутинный клещ',
     summary: 'Сосущий вредитель, питается соком листьев.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.high,
     triggerSummary: 'Температура выше 26 °C при влажности воздуха ниже 45%',
     symptoms:
@@ -26,7 +31,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'powdery_mildew',
     name: 'Мучнистая роса',
     summary: 'Грибковое заболевание листьев и побегов.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.medium,
     triggerSummary: 'Влажность воздуха выше 70% при температуре 18-25 °C',
     symptoms:
@@ -44,7 +49,20 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'downy_mildew',
     name: 'Ложная мучнистая роса',
     summary: 'Грибковая болезнь при прохладе и сырости.',
-    regions: const <String>['almaty', 'east_kz', 'zhambyl', 'turkistan'],
+    regions: const <String>[
+      'ru',
+      'by',
+      'ua',
+      'ge',
+      'am',
+      'north_kz',
+      'kostanay',
+      'akmola',
+      'abai',
+      'east_kz',
+      'zhetysu',
+      'pavlodar',
+    ],
     risk: RiskLevel.high,
     triggerSummary: 'Влажность воздуха выше 85% при температуре 15-22 °C',
     symptoms:
@@ -62,7 +80,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'root_rot',
     name: 'Корневая гниль',
     summary: 'Загнивает корень при переувлажнении.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.critical,
     triggerSummary: 'Влажность почвы выше 82% при температуре ниже 20 °C',
     symptoms:
@@ -79,7 +97,19 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'late_blight',
     name: 'Фитофтороз',
     summary: 'Быстро развивается в сырое прохладное лето.',
-    regions: const <String>['kz_all'],
+    regions: const <String>[
+      'ru',
+      'by',
+      'ua',
+      'ge',
+      'north_kz',
+      'kostanay',
+      'akmola',
+      'abai',
+      'east_kz',
+      'zhetysu',
+      'pavlodar',
+    ],
     risk: RiskLevel.critical,
     triggerSummary: 'Влажность воздуха выше 80% при температуре ниже 19 °C',
     symptoms:
@@ -96,7 +126,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'early_blight',
     name: 'Альтернариоз',
     summary: 'Пятна на нижних листьях в сухую жаркую погоду.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.medium,
     triggerSummary: 'Влажность почвы ниже 40% при температуре выше 24 °C',
     symptoms:
@@ -113,7 +143,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'chlorosis',
     name: 'Хлороз',
     summary: 'Нехватка железа или азота в щелочной почве.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.low,
     triggerSummary: 'Влажность почвы ниже 35% или жёсткая поливная вода',
     symptoms: 'Лист желтеет, а прожилки остаются зелёными.',
@@ -129,7 +159,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'aphids',
     name: 'Тля',
     summary: 'Колонии тли на молодых побегах и бутонах.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.medium,
     triggerSummary: 'Влажность воздуха выше 60% при температуре 18-28 °C',
     symptoms:
@@ -146,7 +176,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'whitefly',
     name: 'Белокрылка',
     summary: 'Мелкая белая мушка с нижней стороны листа.',
-    regions: const <String>['turkistan', 'wko', 'atyrau'],
+    regions: const <String>['world'],
     risk: RiskLevel.medium,
     triggerSummary: 'Температура выше 26 °C при влажности воздуха выше 65%',
     symptoms:
@@ -163,7 +193,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'botrytis',
     name: 'Серая гниль',
     summary: 'Грибок в закрытом и сыром пространстве.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.high,
     triggerSummary:
         'Влажность воздуха выше 85% при температуре 15-22 °C и влажности почвы выше 75%',
@@ -182,7 +212,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'verticillium',
     name: 'Вертициллёзное увядание',
     summary: 'Грибок живёт в почве и закупоривает сосуды растения.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.critical,
     triggerSummary: 'Влажность почвы выше 78% при температуре выше 25 °C',
     symptoms:
@@ -199,7 +229,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'blossom_end_rot',
     name: 'Вершинная гниль',
     summary: 'Плоды гниют с конца из-за нехватки кальция.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.medium,
     triggerSummary: 'Влажность почвы ниже 45% при температуре выше 27 °C',
     symptoms:
@@ -216,7 +246,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     id: 'mosaic',
     name: 'Вирусная мозаика',
     summary: 'Вирус переносят тля и белокрылка, лечить его нельзя.',
-    regions: const <String>['kz_all'],
+    regions: const <String>['world'],
     risk: RiskLevel.critical,
     triggerSummary: 'Влажность воздуха выше 65% при температуре 20-30 °C',
     symptoms:

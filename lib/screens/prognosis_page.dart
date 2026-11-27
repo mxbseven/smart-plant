@@ -17,7 +17,7 @@ class PrognosisPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(Gap.lg),
       children: [
-        const ScreenHeader('Прогноз'),
+        ScreenHeader('Прогноз'),
         for (final item in items)
           Container(
             margin: const EdgeInsets.only(bottom: Gap.md),

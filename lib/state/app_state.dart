@@ -33,7 +33,7 @@ class AppState extends ChangeNotifier {
   bool demoMode = true;
   String regionId = kWorldId;
   Thresholds thresholds = const Thresholds();
-  AppThemeStyle themeStyle = AppThemeStyle.milky;
+  AppThemeStyle themeStyle = AppThemeStyle.light;
 
   bool connected = false;
   int cameraAngle = 0;
@@ -61,7 +61,7 @@ class AppState extends ChangeNotifier {
 
     final savedStyle =
         AppThemeStyle.values.asNameMap()[prefs.getString('theme_style')];
-    state.themeStyle = savedStyle ?? AppThemeStyle.milky;
+    state.themeStyle = savedStyle ?? AppThemeStyle.light;
     Palette.apply(state.themeStyle);
 
     final savedHistory = prefs.getStringList('history_ids');

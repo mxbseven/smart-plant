@@ -45,8 +45,8 @@ class _SettingsPageState extends State<SettingsPage> {
     return ListView(
       padding: const EdgeInsets.all(Gap.lg),
       children: [
-        const ScreenHeader('Настройки'),
-        const SectionHeader('Связь'),
+        ScreenHeader('Настройки'),
+        SectionHeader('Связь'),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,16 +116,16 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(height: Gap.xl),
-        const SectionHeader('Оформление'),
+        SectionHeader('Оформление'),
         AppCard(
           child: Wrap(
             spacing: Gap.sm,
             runSpacing: Gap.sm,
             children: [
               SelectableChip(
-                label: 'Молочная',
-                selected: state.themeStyle == AppThemeStyle.milky,
-                onSelected: (_) => state.setTheme(AppThemeStyle.milky),
+                label: 'Светлая',
+                selected: state.themeStyle == AppThemeStyle.light,
+                onSelected: (_) => state.setTheme(AppThemeStyle.light),
               ),
               SelectableChip(
                 label: 'Полностью чёрная',
@@ -136,7 +136,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(height: Gap.xl),
-        const SectionHeader('Регион'),
+        SectionHeader('Регион'),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +175,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(height: Gap.xl),
-        const SectionHeader('Пороги'),
+        SectionHeader('Пороги'),
         AppCard(
           child: Column(
             children: [

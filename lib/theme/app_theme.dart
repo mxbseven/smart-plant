@@ -20,8 +20,8 @@ abstract final class Corners {
 
 /// Оформление приложения. Переключается в настройках.
 enum AppThemeStyle {
-  /// Чёрный фон и молочные карточки.
-  milky,
+  /// Светлое: белый фон, белые карточки, зелёный акцент.
+  light,
 
   /// Полностью чёрное: фон и карточки чёрные, текст светлый.
   black,
@@ -30,7 +30,7 @@ enum AppThemeStyle {
 /// Цвета интерфейса. Значения зависят от текущего [Palette.style]
 /// и подменяются через [Palette.apply], поэтому не константные.
 abstract final class Palette {
-  static AppThemeStyle style = AppThemeStyle.milky;
+  static AppThemeStyle style = AppThemeStyle.light;
 
   static Color accent = const Color(0xFF00785A);
   static Color accentInk = const Color(0xFF005C46);
@@ -84,7 +84,7 @@ abstract final class Palette {
   static void apply(AppThemeStyle value) {
     style = value;
     switch (value) {
-      case AppThemeStyle.milky:
+      case AppThemeStyle.light:
         accent = const Color(0xFF00785A);
         accentInk = const Color(0xFF005C46);
         accentSoft = const Color(0x1F00785A);
@@ -92,15 +92,15 @@ abstract final class Palette {
         onAccent = const Color(0xFFFFFFFF);
         snackBg = const Color(0xFF26292F);
         snackInk = const Color(0xFFF4F6F9);
-        background = const Color(0xFF0B0C0E);
-        surface = const Color(0xFFF7F5EF);
-        border = const Color(0xFFE5E2DA);
-        borderStrong = const Color(0xFFD4D0C6);
-        grid = const Color(0xFFECEAE3);
+        background = const Color(0xFFF4F7F5);
+        surface = const Color(0xFFFFFFFF);
+        border = const Color(0xFFE2E8E5);
+        borderStrong = const Color(0xFFCBD5D1);
+        grid = const Color(0xFFEDF2F0);
         ink = const Color(0xFF16181D);
         inkMuted = const Color(0xFF5C6470);
-        onBg = const Color(0xFFF0F2F5);
-        onBgMuted = const Color(0xFFA7AEB9);
+        onBg = const Color(0xFF16181D);
+        onBgMuted = const Color(0xFF5C6470);
         green = const Color(0xFF00785A);
         greenSoft = const Color(0x1F00785A);
         amber = const Color(0xFFB45309);

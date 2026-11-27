@@ -40,7 +40,7 @@ class _DiseasesPageState extends State<DiseasesPage> {
     return ListView(
       padding: const EdgeInsets.all(Gap.lg),
       children: [
-        const ScreenHeader('База болезней'),
+        ScreenHeader('База болезней'),
         TextField(
           onChanged: (value) => setState(() => _query = value),
           style: AppText.body.copyWith(color: Palette.onBg),

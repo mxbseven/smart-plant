@@ -26,7 +26,7 @@ class _JournalPageState extends State<JournalPage> {
     return ListView(
       padding: const EdgeInsets.all(Gap.lg),
       children: [
-        const ScreenHeader('Журнал'),
+        ScreenHeader('Журнал'),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

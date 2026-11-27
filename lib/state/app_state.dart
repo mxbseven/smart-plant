@@ -14,6 +14,7 @@ import '../models/prognosis_item.dart';
 import '../models/sensor_sample.dart';
 import '../models/thresholds.dart';
 import '../models/violation.dart';
+import '../theme/app_theme.dart';
 
 /// Состояние приложения: настройки связи, показания датчиков,
 /// история растения, график и журнал событий.
@@ -32,6 +33,7 @@ class AppState extends ChangeNotifier {
   bool demoMode = true;
   String regionId = kWorldId;
   Thresholds thresholds = const Thresholds();
+  AppThemeStyle themeStyle = AppThemeStyle.milky;
 
   bool connected = false;
   int cameraAngle = 0;
@@ -56,6 +58,11 @@ class AppState extends ChangeNotifier {
     state.demoMode = prefs.getBool('demo_mode') ?? state.demoMode;
     state.regionId = prefs.getString('region_id') ?? state.regionId;
     state.thresholds = Thresholds.decode(prefs.getString('thresholds'));
+
+    final savedStyle =
+        AppThemeStyle.values.asNameMap()[prefs.getString('theme_style')];
+    state.themeStyle = savedStyle ?? AppThemeStyle.milky;
+    Palette.apply(state.themeStyle);
 
     final savedHistory = prefs.getStringList('history_ids');
     state.historyIds
@@ -359,6 +366,13 @@ class AppState extends ChangeNotifier {
           .get(Uri.parse('http://$espIp/api/servo?angle=$cameraAngle'))
           .timeout(const Duration(seconds: 2));
     } catch (_) {}
+  }
+
+  void setTheme(AppThemeStyle value) {
+    themeStyle = value;
+    Palette.apply(value);
+    _prefs.setString('theme_style', value.name);
+    notifyListeners();
   }
 
   void setRegion(String id) {

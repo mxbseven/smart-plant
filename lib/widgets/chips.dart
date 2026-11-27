@@ -124,7 +124,7 @@ class SelectableChip extends StatelessWidget {
       selected: selected,
       onSelected: onSelected,
       showCheckmark: false,
-      selectedColor: Palette.accentSoft,
+      selectedColor: Palette.accentTint,
       backgroundColor: Palette.surface,
       side: BorderSide(
         color: selected ? Palette.accent : Palette.borderStrong,

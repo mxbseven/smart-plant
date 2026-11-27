@@ -5,15 +5,21 @@ import '../theme/app_theme.dart';
 
 /// Метрика графика: название, цвет линии и единица измерения.
 enum ChartMetric {
-  soil('Почва', Palette.soil, '%'),
-  temperature('Температура', Palette.temperature, '°C'),
-  humidity('Воздух', Palette.air, '%');
+  soil('Почва', '%'),
+  temperature('Температура', '°C'),
+  humidity('Воздух', '%');
 
-  const ChartMetric(this.label, this.color, this.unit);
+  const ChartMetric(this.label, this.unit);
 
   final String label;
-  final Color color;
   final String unit;
+
+  /// Цвет линии берётся из текущей палитры, тема может переключаться.
+  Color get color => switch (this) {
+        ChartMetric.soil => Palette.soil,
+        ChartMetric.temperature => Palette.temperature,
+        ChartMetric.humidity => Palette.air,
+      };
 
   double read(SensorSample sample) => switch (this) {
         ChartMetric.soil => sample.soil.toDouble(),
@@ -33,8 +39,8 @@ class MetricChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (samples.length < 2) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: Gap.xxl),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Gap.xxl),
         child: Center(
           child: Text('Нужно два и больше замера', style: AppText.secondary),
         ),
@@ -198,10 +204,10 @@ class _MetricPainter extends CustomPainter {
     Offset anchor, {
     bool right = false,
     bool bottom = false,
-    TextStyle style = AppText.caption,
+    TextStyle? style,
   }) {
     final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: TextSpan(text: text, style: style ?? AppText.caption),
       textDirection: TextDirection.ltr,
       textAlign: right ? TextAlign.right : TextAlign.left,
     )..layout();

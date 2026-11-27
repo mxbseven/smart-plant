@@ -21,11 +21,16 @@ class SmartPlantApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Smart Plant',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: MainShell(state: state),
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Smart Plant',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: MainShell(state: state),
+        );
+      },
     );
   }
 }
@@ -68,7 +73,7 @@ class _MainShellState extends State<MainShell> {
         surfaceTintColor: Colors.transparent,
         indicatorColor: Palette.accentSoft,
         onDestinationSelected: (index) => setState(() => _index = index),
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.videocam_outlined),
             selectedIcon: Icon(Icons.videocam, color: Palette.accent),

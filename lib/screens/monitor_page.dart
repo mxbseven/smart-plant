@@ -23,7 +23,7 @@ class MonitorPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(Gap.lg),
       children: [
-        const Row(
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
@@ -110,7 +110,15 @@ class _ConnectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.demoMode) {
-      return const Text('Демо-режим', style: AppText.secondary);
+      return Text(
+        'Демо-режим',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+          color: Palette.onBgMuted,
+          height: 1.4,
+        ),
+      );
     }
 
     final online = state.connected;
@@ -120,7 +128,7 @@ class _ConnectionLabel extends StatelessWidget {
         const SizedBox(width: Gap.sm),
         Text(
           online ? 'Wi-Fi подключено' : 'Нет связи с ESP32',
-          style: AppText.secondary,
+          style: AppText.secondary.copyWith(color: Palette.onBgMuted),
         ),
       ],
     );
@@ -196,7 +204,7 @@ class _AngleCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Обзор камеры 360°', style: AppText.sectionTitle),
+              Text('Обзор камеры 360°', style: AppText.sectionTitle),
               Text(
                 '$angle°',
                 style: AppText.sectionTitle.copyWith(color: Palette.accentInk),
@@ -341,7 +349,7 @@ class _StatusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Состояние растения', style: AppText.caption),
+          Text('Состояние растения', style: AppText.caption),
           const SizedBox(height: Gap.xs),
           Text(
             hasRisk ? 'Риск: $riskName' : 'Показания в норме',
@@ -396,7 +404,7 @@ class _DemoControls extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Демо-показания', style: AppText.sectionTitle),
+          Text('Демо-показания', style: AppText.sectionTitle),
           const SizedBox(height: Gap.md),
           _DemoRow(
             label: 'Почва',

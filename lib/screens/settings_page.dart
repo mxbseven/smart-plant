@@ -64,7 +64,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               .copyWith(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: Gap.xs),
-                        const Text(
+                        Text(
                           'Показания имитируются, запросы к плате отключены',
                           style: AppText.secondary,
                         ),
@@ -111,6 +111,26 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: _save,
                   child: const Text('Сохранить'),
                 ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Gap.xl),
+        const SectionHeader('Оформление'),
+        AppCard(
+          child: Wrap(
+            spacing: Gap.sm,
+            runSpacing: Gap.sm,
+            children: [
+              SelectableChip(
+                label: 'Молочная',
+                selected: state.themeStyle == AppThemeStyle.milky,
+                onSelected: (_) => state.setTheme(AppThemeStyle.milky),
+              ),
+              SelectableChip(
+                label: 'Полностью чёрная',
+                selected: state.themeStyle == AppThemeStyle.black,
+                onSelected: (_) => state.setTheme(AppThemeStyle.black),
               ),
             ],
           ),
@@ -240,11 +260,11 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Corners.control),
-        borderSide: const BorderSide(color: Palette.border),
+        borderSide: BorderSide(color: Palette.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Corners.control),
-        borderSide: const BorderSide(color: Palette.accent),
+        borderSide: BorderSide(color: Palette.accent),
       ),
     );
   }

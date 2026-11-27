@@ -57,7 +57,7 @@ class _JournalPageState extends State<JournalPage> {
               : TextButton(
                   onPressed: () => _confirmClear(state),
                   style: TextButton.styleFrom(
-                    foregroundColor: Palette.inkMuted,
+                    foregroundColor: Palette.onBgMuted,
                     padding: const EdgeInsets.symmetric(
                       horizontal: Gap.sm,
                     ),
@@ -67,15 +67,19 @@ class _JournalPageState extends State<JournalPage> {
                 ),
         ),
         if (state.events.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: Gap.xxl),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Gap.xxl),
             child: Column(
               children: [
-                Text('Событий пока нет', style: AppText.sectionTitle),
+                Text(
+                  'Событий пока нет',
+                  style: AppText.sectionTitle.copyWith(color: Palette.onBg),
+                ),
                 SizedBox(height: Gap.xs),
                 Text(
                   'Пороги задаются во вкладке «Настройки»',
-                  style: AppText.secondary,
+                  style: AppText.secondary
+                      .copyWith(color: Palette.onBgMuted),
                 ),
               ],
             ),
@@ -112,7 +116,7 @@ class _JournalPageState extends State<JournalPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Очистить журнал'),
-        content: const Text(
+        content: Text(
           'Все записи о показателях будут удалены.',
           style: AppText.secondary,
         ),

@@ -186,7 +186,7 @@ class _Esp32CameraViewState extends State<Esp32CameraView> {
     }
 
     if (_frameBytes == null) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: Palette.accent),
       );
     }

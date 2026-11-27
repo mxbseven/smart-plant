@@ -43,13 +43,15 @@ class _DiseasesPageState extends State<DiseasesPage> {
         const ScreenHeader('База болезней'),
         TextField(
           onChanged: (value) => setState(() => _query = value),
+          style: AppText.body.copyWith(color: Palette.onBg),
+          cursorColor: Palette.accent,
           decoration: InputDecoration(
             hintText: 'Найти болезнь',
-            hintStyle: AppText.secondary,
-            prefixIcon: const Icon(
+            hintStyle: AppText.secondary.copyWith(color: Palette.onBgMuted),
+            prefixIcon: Icon(
               Icons.search,
               size: 20,
-              color: Palette.inkMuted,
+              color: Palette.onBgMuted,
             ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: Gap.md,
@@ -60,11 +62,11 @@ class _DiseasesPageState extends State<DiseasesPage> {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Corners.control),
-              borderSide: const BorderSide(color: Palette.border),
+              borderSide: BorderSide(color: Palette.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Corners.control),
-              borderSide: const BorderSide(color: Palette.accent),
+              borderSide: BorderSide(color: Palette.accent),
             ),
           ),
         ),
@@ -89,15 +91,19 @@ class _DiseasesPageState extends State<DiseasesPage> {
         ],
         const SizedBox(height: Gap.lg),
         if (items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: Gap.xxl),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Gap.xxl),
             child: Column(
               children: [
-                Text('Ничего не найдено', style: AppText.sectionTitle),
+                Text(
+                  'Ничего не найдено',
+                  style: AppText.sectionTitle.copyWith(color: Palette.onBg),
+                ),
                 SizedBox(height: Gap.xs),
                 Text(
                   'Проверьте запрос или снимите фильтр региона',
-                  style: AppText.secondary,
+                  style: AppText.secondary
+                      .copyWith(color: Palette.onBgMuted),
                 ),
               ],
             ),

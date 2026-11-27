@@ -54,7 +54,7 @@ class RangeMeter extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: (zoneRight - zoneLeft).clamp(0.0, width).toDouble(),
-                child: const ColoredBox(color: Palette.accentSoft),
+                child: ColoredBox(color: Palette.accentSoft),
               ),
               Positioned(
                 left: (marker - 4).clamp(0.0, width - 8).toDouble(),

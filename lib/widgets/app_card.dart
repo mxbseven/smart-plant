@@ -8,12 +8,12 @@ class AppCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(Gap.lg),
-    this.border = Palette.border,
+    this.border,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color border;
+  final Color? border;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +62,12 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(child: Text(title, style: AppText.sectionTitle)),
+          Expanded(
+            child: Text(
+              title,
+              style: AppText.sectionTitle.copyWith(color: Palette.onBg),
+            ),
+          ),
           if (trailing != null) trailing!,
         ],
       ),
@@ -73,7 +78,7 @@ class SectionHeader extends StatelessWidget {
 ButtonStyle primaryButtonStyle() {
   return FilledButton.styleFrom(
     backgroundColor: Palette.accent,
-    foregroundColor: Colors.white,
+    foregroundColor: Palette.onAccent,
     padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
     textStyle: AppText.button,
     shape: RoundedRectangleBorder(
@@ -85,7 +90,7 @@ ButtonStyle primaryButtonStyle() {
 ButtonStyle secondaryButtonStyle() {
   return OutlinedButton.styleFrom(
     foregroundColor: Palette.ink,
-    side: const BorderSide(color: Palette.borderStrong),
+    side: BorderSide(color: Palette.borderStrong),
     padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
     textStyle: AppText.button,
     shape: RoundedRectangleBorder(

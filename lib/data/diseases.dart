@@ -1,4 +1,5 @@
 import '../models/disease.dart';
+import '../models/trigger.dart';
 
 /// База болезней.
 ///
@@ -25,7 +26,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Опрыскивать листья водой в жару, убирать сухие листья, не допускать пыли на кроне.',
     oftenFollows: const <String>['chlorosis', 'powdery_mildew'],
     seasons: const <Season>[Season.spring, Season.summer],
-    isConditionActive: (soil, temp, humidity) => temp > 26.0 && humidity < 45,
+    trigger: Trigger(tempMin: 26, humidityMax: 45),
   ),
   PlantDisease(
     id: 'powdery_mildew',
@@ -42,8 +43,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Проветривать теплицу, поливать под корень, не смачивать листья.',
     oftenFollows: const <String>['root_rot'],
     seasons: const <Season>[Season.summer, Season.autumn],
-    isConditionActive: (soil, temp, humidity) =>
-        humidity > 70 && temp >= 18.0 && temp <= 25.0,
+    trigger: Trigger(humidityMin: 70, tempMin: 18, tempMax: 25),
   ),
   PlantDisease(
     id: 'downy_mildew',
@@ -73,8 +73,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Соблюдать севооборот, подсушивать верхний слой почвы, проветривать посадки.',
     oftenFollows: const <String>['late_blight', 'botrytis'],
     seasons: const <Season>[Season.spring, Season.autumn],
-    isConditionActive: (soil, temp, humidity) =>
-        humidity > 85 && temp >= 15.0 && temp <= 22.0,
+    trigger: Trigger(humidityMin: 85, tempMin: 15, tempMax: 22),
   ),
   PlantDisease(
     id: 'root_rot',
@@ -91,7 +90,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Дренаж в горшке, полив после просыхания верхних 2-3 см грунта.',
     oftenFollows: const <String>['late_blight', 'verticillium'],
     seasons: const <Season>[Season.spring, Season.autumn],
-    isConditionActive: (soil, temp, humidity) => soil > 82 && temp < 20.0,
+    trigger: Trigger(soilMin: 82, tempMax: 20),
   ),
   PlantDisease(
     id: 'late_blight',
@@ -120,7 +119,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Не сажать картофель и томаты рядом, убирать растительные остатки с грядки.',
     oftenFollows: const <String>['powdery_mildew', 'botrytis'],
     seasons: const <Season>[Season.summer, Season.autumn],
-    isConditionActive: (soil, temp, humidity) => humidity > 80 && temp < 19.0,
+    trigger: Trigger(humidityMin: 80, tempMax: 19),
   ),
   PlantDisease(
     id: 'early_blight',
@@ -137,7 +136,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Мульчировать почву, поливать вовремя, не загущать посадки.',
     oftenFollows: const <String>['powdery_mildew', 'chlorosis'],
     seasons: const <Season>[Season.summer],
-    isConditionActive: (soil, temp, humidity) => soil < 40 && temp > 24.0,
+    trigger: Trigger(soilMax: 40, tempMin: 24),
   ),
   PlantDisease(
     id: 'chlorosis',
@@ -153,7 +152,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Поливать отстоянной водой, проверять кислотность почвы раз в сезон.',
     oftenFollows: const <String>['root_rot', 'spider_mite'],
     seasons: const <Season>[Season.spring, Season.summer],
-    isConditionActive: (soil, temp, humidity) => soil < 35,
+    trigger: Trigger(soilMax: 35),
   ),
   PlantDisease(
     id: 'aphids',
@@ -169,8 +168,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Осматривать побеги каждую неделю, убирать сорняки вокруг грядки.',
     oftenFollows: const <String>['powdery_mildew', 'mosaic'],
     seasons: const <Season>[Season.spring, Season.summer],
-    isConditionActive: (soil, temp, humidity) =>
-        humidity > 60 && temp >= 18.0 && temp <= 28.0,
+    trigger: Trigger(humidityMin: 60, tempMin: 18, tempMax: 28),
   ),
   PlantDisease(
     id: 'whitefly',
@@ -187,7 +185,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Осматривать рассаду, не ставить растения вплотную друг к другу.',
     oftenFollows: const <String>['mosaic', 'botrytis'],
     seasons: const <Season>[Season.summer, Season.autumn],
-    isConditionActive: (soil, temp, humidity) => temp > 26.0 && humidity > 65,
+    trigger: Trigger(tempMin: 26, humidityMin: 65),
   ),
   PlantDisease(
     id: 'botrytis',
@@ -205,8 +203,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Убирать отмершие части, не загущать посадки, поливать утром.',
     oftenFollows: const <String>['root_rot'],
     seasons: const <Season>[Season.spring, Season.autumn],
-    isConditionActive: (soil, temp, humidity) =>
-        humidity > 85 && temp >= 15.0 && temp <= 22.0 && soil > 75,
+    trigger: Trigger(humidityMin: 85, tempMin: 15, tempMax: 22, soilMin: 75),
   ),
   PlantDisease(
     id: 'verticillium',
@@ -223,7 +220,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Дезинфицировать грунт, не сажать паслёновые на одно место два года подряд.',
     oftenFollows: const <String>['root_rot'],
     seasons: const <Season>[Season.summer],
-    isConditionActive: (soil, temp, humidity) => soil > 78 && temp > 25.0,
+    trigger: Trigger(soilMin: 78, tempMin: 25),
   ),
   PlantDisease(
     id: 'blossom_end_rot',
@@ -240,7 +237,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Поливать ровно и регулярно, не допускать резких перепадов влажности.',
     oftenFollows: const <String>['chlorosis'],
     seasons: const <Season>[Season.summer],
-    isConditionActive: (soil, temp, humidity) => soil < 45 && temp > 27.0,
+    trigger: Trigger(soilMax: 45, tempMin: 27),
   ),
   PlantDisease(
     id: 'mosaic',
@@ -257,8 +254,7 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
         'Бороться с тлёй и белокрылкой, протирать инструмент спиртом после работы.',
     oftenFollows: const <String>['chlorosis'],
     seasons: const <Season>[Season.spring, Season.summer],
-    isConditionActive: (soil, temp, humidity) =>
-        humidity > 65 && temp >= 20.0 && temp <= 30.0,
+    trigger: Trigger(humidityMin: 65, tempMin: 20, tempMax: 30),
   ),
 ];
 

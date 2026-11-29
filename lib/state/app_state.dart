@@ -13,6 +13,7 @@ import '../models/journal_event.dart';
 import '../models/prognosis_item.dart';
 import '../models/sensor_sample.dart';
 import '../models/thresholds.dart';
+import '../models/trigger.dart';
 import '../models/violation.dart';
 import '../theme/app_theme.dart';
 
@@ -267,8 +268,12 @@ class AppState extends ChangeNotifier {
 
   // -------------------------------------------------------- прогноз
 
-  /// Правила расчёта: базовое значение плюс совпадения по показаниям,
-  /// истории болезни, сезону и региону.
+  /// Правила расчёта: база, совпадение с порогом, динамика показаний,
+  /// история болезни, сезон и регион.
+  ///
+  /// Вместо бинарного «условие выполняется или нет» показания
+  /// оцениваются по степени совпадения с порогом, а история
+  /// подсказывает, ухудшаются или улучшаются условия.
   List<PrognosisItem> prognosis() {
     final season = seasonOf(DateTime.now());
     final items = <PrognosisItem>[];
@@ -276,13 +281,37 @@ class AppState extends ChangeNotifier {
     for (final disease in kDiseasesDatabase) {
       if (!disease.coversRegion(regionId)) continue;
 
+      final trigger = disease.trigger;
+      final active = trigger.isActive(soil, temperature, humidity);
+      final match = trigger.match(soil, temperature, humidity);
+
       var score = 10;
       final reasons = <String>[];
 
-      final active = disease.isConditionActive(soil, temperature, humidity);
       if (active) {
         score += 45;
         reasons.add('Показания совпадают с условием. ${disease.triggerSummary}');
+
+        final sustained = _sustainedSeconds(trigger);
+        if (sustained >= 120) {
+          score += 10;
+          reasons.add('Условие держится уже ${sustained ~/ 60} мин');
+        }
+      } else if (match >= 0.45) {
+        score += (30 * (match - 0.45) / 0.55).round();
+        reasons.add('Показания приближаются к порогу. ${disease.triggerSummary}');
+        reasons.add(
+          'Сейчас: ${trigger.reading(soil, temperature, humidity)}',
+        );
+      }
+
+      final trend = _matchTrend(trigger);
+      if (trend >= 0.1) {
+        score += 8;
+        reasons.add('Показания ухудшаются');
+      } else if (trend <= -0.1) {
+        score -= 6;
+        reasons.add('Показания идут на поправку');
       }
 
       final followedBy = <String>[];
@@ -326,6 +355,38 @@ class AppState extends ChangeNotifier {
 
     items.sort((a, b) => b.score.compareTo(a.score));
     return items;
+  }
+
+  /// Сколько секунд условие выполняется непрерывно по истории замеров.
+  int _sustainedSeconds(Trigger trigger) {
+    var count = 0;
+    for (var i = samples.length - 1; i >= 0; i--) {
+      final sample = samples[i];
+      if (!trigger.isActive(sample.soil, sample.temperature, sample.humidity)) {
+        break;
+      }
+      count++;
+    }
+    if (count == 0) return 0;
+    // Первый замер из списка не покрывает интервал до предыдущего.
+    return (count - 1) * pollInterval.inSeconds;
+  }
+
+  /// Насколько совпадение с условием изменилось за последние замеры.
+  ///
+  /// Отрицательное значение означает, что показания отдаляются
+  /// от порога, положительное — что приближаются.
+  double _matchTrend(Trigger trigger) {
+    if (samples.length < 3) return 0;
+    final current = trigger.match(soil, temperature, humidity);
+    final half = samples.length ~/ 2;
+    final past = samples[half];
+    final previous = trigger.match(
+      past.soil,
+      past.temperature,
+      past.humidity,
+    );
+    return current - previous;
   }
 
   // --------------------------------------------------------- действия

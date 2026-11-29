@@ -1,4 +1,5 @@
 import '../data/regions.dart';
+import 'trigger.dart';
 
 enum RiskLevel { low, medium, high, critical }
 
@@ -55,7 +56,7 @@ class PlantDisease {
     required this.prevention,
     required this.oftenFollows,
     required this.seasons,
-    required this.isConditionActive,
+    required this.trigger,
   });
 
   final String id;
@@ -76,7 +77,8 @@ class PlantDisease {
 
   final List<Season> seasons;
 
-  final bool Function(int soil, double temp, int humidity) isConditionActive;
+  /// Пороги показаний, при которых болезнь считается активной.
+  final Trigger trigger;
 
   /// Болезнь относится к выбранному региону.
   ///

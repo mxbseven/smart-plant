@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          # AGP 9.3 lint crashes on JDK 17 (List.removeLast in JavaDocParser)
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:

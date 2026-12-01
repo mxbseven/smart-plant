@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
 import '../widgets/chips.dart';
+import '../widgets/recognition_card.dart';
 
 class DiseasesPage extends StatefulWidget {
   const DiseasesPage({super.key, required this.state});
@@ -41,6 +42,8 @@ class _DiseasesPageState extends State<DiseasesPage> {
       padding: const EdgeInsets.all(Gap.lg),
       children: [
         ScreenHeader('База болезней'),
+        RecognitionCard(state: state),
+        const SizedBox(height: Gap.md),
         TextField(
           onChanged: (value) => setState(() => _query = value),
           style: AppText.body.copyWith(color: Palette.onBg),

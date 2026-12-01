@@ -45,6 +45,15 @@ jobs:
           open(p, "w").write(s)
           '
 
+      - name: Allow plugin JVM target mismatch
+        # tflite_flutter targets Java 11 while Kotlin follows the JDK,
+        # which fails validation on Gradle 8+. The mismatch is harmless
+        # for D8, so downgrade it to a warning.
+        run: |
+          if ! grep -q "kotlin.jvm.target.validation.mode" android/gradle.properties; then
+            echo "kotlin.jvm.target.validation.mode=warning" >> android/gradle.properties
+          fi
+
       - name: Build release APK
         run: flutter build apk --release
 

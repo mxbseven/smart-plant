@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/diseases.dart';
+import '../data/plant_classes.dart';
 import '../services/plant_classifier.dart';
 import '../services/plant_recognition.dart';
 import '../state/app_state.dart';
@@ -136,6 +137,11 @@ class _RecognitionCardState extends State<RecognitionCard> {
               ],
             ),
           ],
+          const SizedBox(height: Gap.lg),
+          Text(
+            'Известные культуры: ${knownCrops().join(', ')}',
+            style: AppText.caption,
+          ),
           if (_phase == _Phase.working) ...[
             const SizedBox(height: Gap.md),
             LinearProgressIndicator(
@@ -150,32 +156,13 @@ class _RecognitionCardState extends State<RecognitionCard> {
             const SizedBox(height: Gap.md),
             Text(_error, style: AppText.secondary.copyWith(color: Palette.red)),
           ],
-          if (_phase == _Phase.ready) ...[
+          if (_phase == _Phase.ready && _photo != null) ...[
             const SizedBox(height: Gap.md),
-            if (_photo != null) _Preview(bytes: _photo!),
-            const SizedBox(height: Gap.md),
-            for (var rank = 0; rank < _predictions.length; rank++)
-              _ResultRow(
-                prediction: _predictions[rank],
-                emphasized: rank == 0,
-              ),
-            if (top != null && top.isHealthy) ...[
-              const SizedBox(height: Gap.sm),
-              Text('Модель не нашла признаков болезни', style: AppText.secondary),
-            ],
-            if (top != null && top.diseaseId != null) ...[
-              const SizedBox(height: Gap.md),
-              const Divider(),
-              const SizedBox(height: Gap.md),
-              _Treatment(prediction: top, state: widget.state),
-            ],
-            if (top != null && top.diseaseId == null && !top.isHealthy) ...[
-              const SizedBox(height: Gap.sm),
-              Text(
-                'Этой болезни пока нет в базе',
-                style: AppText.secondary,
-              ),
-            ],
+            RecognitionResult(
+              photo: _photo!,
+              predictions: _predictions,
+              state: widget.state,
+            ),
           ],
         ],
       ),
@@ -248,6 +235,80 @@ class _ResultRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Результат распознавания: фото, варианты модели и вывод по базе болезней.
+class RecognitionResult extends StatelessWidget {
+  const RecognitionResult({
+    super.key,
+    required this.photo,
+    required this.predictions,
+    required this.state,
+  });
+
+  final Uint8List photo;
+  final List<PlantPrediction> predictions;
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = predictions.isEmpty ? null : predictions.first;
+    final color =
+        top == null ? Palette.inkMuted : confidenceColor(top.confidence);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Preview(bytes: photo),
+        const SizedBox(height: Gap.md),
+        for (var rank = 0; rank < predictions.length; rank++)
+          _ResultRow(
+            prediction: predictions[rank],
+            emphasized: rank == 0,
+          ),
+        if (top != null && !top.isReliable) ...[
+          const SizedBox(height: Gap.md),
+          Row(
+            children: [
+              StatusDot(color: color),
+              const SizedBox(width: Gap.sm),
+              Expanded(
+                child: Text(
+                  'Модель не уверена',
+                  style: AppText.sectionTitle.copyWith(color: color),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Gap.xs),
+          Text(
+            'Уверенность ${top.percent}%, надёжный порог '
+            '${(kConfidenceFloor * 100).round()}%. '
+            'Скорее всего лист не из ${knownCropCount()} культур модели '
+            'или фото снято при недостаточном свете.',
+            style: AppText.secondary,
+          ),
+        ],
+        if (top != null && top.isReliable && top.isHealthy) ...[
+          const SizedBox(height: Gap.sm),
+          Text('Модель не нашла признаков болезни', style: AppText.secondary),
+        ],
+        if (top != null && top.isReliable && top.diseaseId != null) ...[
+          const SizedBox(height: Gap.md),
+          const Divider(),
+          const SizedBox(height: Gap.md),
+          _Treatment(prediction: top, state: state),
+        ],
+        if (top != null &&
+            top.isReliable &&
+            top.diseaseId == null &&
+            !top.isHealthy) ...[
+          const SizedBox(height: Gap.sm),
+          Text('Этой болезни пока нет в базе', style: AppText.secondary),
+        ],
+      ],
     );
   }
 }

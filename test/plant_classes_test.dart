@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:smart_plant/data/diseases.dart';
 import 'package:smart_plant/data/plant_classes.dart';
 import 'package:smart_plant/services/plant_preprocess.dart';
+import 'package:smart_plant/services/plant_recognition.dart';
 
 void main() {
   test('список классов совпадает с метками модели', () {
@@ -65,5 +66,29 @@ void main() {
       () => prepareModelInput(Uint8List.fromList(<int>[1, 2, 3])),
       throwsFormatException,
     );
+  });
+
+  test('список культур модели честный', () {
+    final crops = knownCrops();
+
+    expect(crops, hasLength(knownCropCount()));
+    expect(crops, contains('томат'));
+    expect(crops, isNot(contains('свёкла')));
+    expect(crops, equals([...crops]..sort()));
+  });
+
+  test('сомнительный ответ не считается надёжным', () {
+    final doubtful = PlantPrediction(
+      plantClass: kPlantClasses.first,
+      confidence: 0.64,
+    );
+    final solid = PlantPrediction(
+      plantClass: kPlantClasses.first,
+      confidence: 0.7,
+    );
+
+    expect(doubtful.isReliable, isFalse);
+    expect(solid.isReliable, isTrue);
+    expect(kConfidenceFloor, 0.7);
   });
 }

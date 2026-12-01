@@ -235,3 +235,16 @@ PlantClass? plantClassAt(int index) {
   if (index < 0 || index >= kPlantClasses.length) return null;
   return kPlantClasses[index];
 }
+
+/// Культуры, которые модель различает по листу, по алфавиту.
+List<String> knownCrops() {
+  final names = kPlantClasses
+      .map((plantClass) => plantClass.plant.toLowerCase())
+      .toSet()
+      .toList();
+  names.sort();
+  return names;
+}
+
+/// Число культур в наборе модели.
+int knownCropCount() => knownCrops().length;

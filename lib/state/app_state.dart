@@ -42,6 +42,16 @@ class AppState extends ChangeNotifier {
   double temperature = 24.0;
   int humidity = 57;
 
+  /// Датчик почвы присутствует: устройство шлёт значение или нет.
+  bool soilAvailable = true;
+
+  /// Источник показаний из ответа устройства: 'usb', 'wifi' или
+  /// пустая строка, если устройство не называет себя.
+  String deviceSource = '';
+
+  /// Время последнего ответа устройства.
+  DateTime? lastUpdate;
+
   final Set<String> historyIds = <String>{'powdery_mildew'};
   final List<SensorSample> samples = <SensorSample>[];
   final List<JournalEvent> events = <JournalEvent>[];
@@ -93,6 +103,23 @@ class AppState extends ChangeNotifier {
   List<Violation> get activeViolations =>
       List<Violation>.unmodifiable(_active.values);
 
+  /// Изменение показателя за окно не длиннее 10 минут.
+  ///
+  /// Возвращает изменение и длительность окна в секундах.
+  /// null, когда замеров слишком мало для сравнения.
+  (double, int)? trend(double Function(SensorSample sample) read) {
+    if (samples.length < 2) return null;
+    final last = samples.last;
+    var past = samples.first;
+    for (var i = samples.length - 2; i >= 0; i--) {
+      past = samples[i];
+      if (last.time.difference(past.time).inSeconds >= 600) break;
+    }
+    final seconds = last.time.difference(past.time).inSeconds;
+    if (seconds < 30) return null;
+    return (read(last) - read(past), seconds);
+  }
+
   // ---------------------------------------------------------------- опрос
 
   Future<void> _poll() async {
@@ -116,9 +143,12 @@ class AppState extends ChangeNotifier {
       final response = await http.get(uri).timeout(const Duration(seconds: 2));
       if (response.statusCode != 200) return false;
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      soil = (data['soil'] as num?)?.toInt() ?? soil;
+      soilAvailable = data['soil'] is num;
+      if (soilAvailable) soil = (data['soil'] as num).toInt();
       temperature = (data['temp'] as num?)?.toDouble() ?? temperature;
       humidity = (data['humidity'] as num?)?.toInt() ?? humidity;
+      deviceSource = (data['source'] as String?) ?? '';
+      lastUpdate = DateTime.now();
       return true;
     } catch (_) {
       return false;
@@ -126,6 +156,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _simulate() {
+    soilAvailable = true;
     soil = (soil + _drift(3)).clamp(10, 100).toInt();
     temperature =
         (temperature + _driftDouble(0.4)).clamp(10.0, 40.0).toDouble();
@@ -143,7 +174,7 @@ class AppState extends ChangeNotifier {
     final t = thresholds;
     final list = <Violation>[];
 
-    if (soil < t.soilMin) {
+    if (soilAvailable && soil < t.soilMin) {
       list.add(Violation(
         id: 'soil_low',
         title: 'Почва суше нормы',
@@ -152,7 +183,7 @@ class AppState extends ChangeNotifier {
         severity: EventSeverity.warning,
       ));
     }
-    if (soil > t.soilMax) {
+    if (soilAvailable && soil > t.soilMax) {
       list.add(Violation(
         id: 'soil_high',
         title: 'Почва влажнее нормы',
@@ -268,6 +299,9 @@ class AppState extends ChangeNotifier {
 
   // -------------------------------------------------------- прогноз
 
+  /// Текущая почва для условий болезней: null, когда датчика нет.
+  int? get _soilOrNull => soilAvailable ? soil : null;
+
   /// Правила расчёта: база, совпадение с порогом, динамика показаний,
   /// история болезни, сезон и регион.
   ///
@@ -282,8 +316,8 @@ class AppState extends ChangeNotifier {
       if (!disease.coversRegion(regionId)) continue;
 
       final trigger = disease.trigger;
-      final active = trigger.isActive(soil, temperature, humidity);
-      final match = trigger.match(soil, temperature, humidity);
+      final active = trigger.isActive(_soilOrNull, temperature, humidity);
+      final match = trigger.match(_soilOrNull, temperature, humidity);
 
       var score = 10;
       final reasons = <String>[];
@@ -301,7 +335,7 @@ class AppState extends ChangeNotifier {
         score += (30 * (match - 0.45) / 0.55).round();
         reasons.add('Показания приближаются к порогу. ${disease.triggerSummary}');
         reasons.add(
-          'Сейчас: ${trigger.reading(soil, temperature, humidity)}',
+          'Сейчас: ${trigger.reading(_soilOrNull, temperature, humidity)}',
         );
       }
 
@@ -362,7 +396,7 @@ class AppState extends ChangeNotifier {
     var count = 0;
     for (var i = samples.length - 1; i >= 0; i--) {
       final sample = samples[i];
-      if (!trigger.isActive(sample.soil, sample.temperature, sample.humidity)) {
+      if (!trigger.isActive(_soilOrNull, sample.temperature, sample.humidity)) {
         break;
       }
       count++;
@@ -378,11 +412,11 @@ class AppState extends ChangeNotifier {
   /// от порога, положительное — что приближаются.
   double _matchTrend(Trigger trigger) {
     if (samples.length < 3) return 0;
-    final current = trigger.match(soil, temperature, humidity);
+    final current = trigger.match(_soilOrNull, temperature, humidity);
     final half = samples.length ~/ 2;
     final past = samples[half];
     final previous = trigger.match(
-      past.soil,
+      _soilOrNull,
       past.temperature,
       past.humidity,
     );
@@ -411,8 +445,8 @@ class AppState extends ChangeNotifier {
     try {
       final uri = Uri.parse('http://$espIp/api/sensors');
       final response = await http.get(uri).timeout(const Duration(seconds: 3));
-      if (response.statusCode == 200) return 'Связь с ESP32 установлена';
-      return 'ESP32 ответил кодом ${response.statusCode}';
+      if (response.statusCode == 200) return 'Связь с устройством установлена';
+      return 'Устройство ответило кодом ${response.statusCode}';
     } catch (_) {
       return 'Не удалось подключиться к $espIp';
     }

@@ -19,6 +19,12 @@ class MonitorPage extends StatelessWidget {
     final top = items.first;
     final hasRisk = top.conditionActive || top.score >= 50;
     final t = state.thresholds;
+    final soilTrend = state.soilAvailable
+        ? _trendText(state.trend((s) => s.soil.toDouble()), 0, '%')
+        : null;
+    final tempTrend = _trendText(state.trend((s) => s.temperature), 1, ' °C');
+    final airTrend =
+        _trendText(state.trend((s) => s.humidity.toDouble()), 0, '%');
 
     return ListView(
       padding: const EdgeInsets.all(Gap.lg),
@@ -44,14 +50,18 @@ class MonitorPage extends StatelessWidget {
             Expanded(
               child: _SensorCard(
                 title: 'Почва',
-                value: '${state.soil}%',
+                value: state.soilAvailable ? '${state.soil}%' : '—',
                 color: Palette.soil,
                 valueNumber: state.soil.toDouble(),
                 meterMin: 0,
                 meterMax: 100,
                 targetMin: t.soilMin.toDouble(),
                 targetMax: t.soilMax.toDouble(),
-                norm: 'норма ${t.soilMin}-${t.soilMax}%',
+                norm: state.soilAvailable
+                    ? 'норма ${t.soilMin}-${t.soilMax}%'
+                    : 'нет датчика почвы',
+                showMeter: state.soilAvailable,
+                trend: soilTrend,
               ),
             ),
             const SizedBox(width: Gap.md),
@@ -67,6 +77,7 @@ class MonitorPage extends StatelessWidget {
                 targetMax: t.tempMax,
                 norm:
                     'норма ${t.tempMin.toStringAsFixed(0)}-${t.tempMax.toStringAsFixed(0)} °C',
+                trend: tempTrend,
               ),
             ),
             const SizedBox(width: Gap.md),
@@ -81,6 +92,7 @@ class MonitorPage extends StatelessWidget {
                 targetMin: t.humidityMin.toDouble(),
                 targetMax: t.humidityMax.toDouble(),
                 norm: 'норма ${t.humidityMin}-${t.humidityMax}%',
+                trend: airTrend,
               ),
             ),
           ],
@@ -121,18 +133,81 @@ class _ConnectionLabel extends StatelessWidget {
       );
     }
 
-    final online = state.connected;
+    if (!state.connected) {
+      return Row(
+        children: [
+          StatusDot(color: Palette.red),
+          const SizedBox(width: Gap.sm),
+          Expanded(
+            child: Text(
+              'Нет связи с ${state.espIp}',
+              style: AppText.secondary.copyWith(color: Palette.onBgMuted),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final updated = state.lastUpdate == null
+        ? ''
+        : ', обновлено ${_ago(DateTime.now().difference(state.lastUpdate!))}';
     return Row(
       children: [
-        StatusDot(color: online ? Palette.green : Palette.red),
+        StatusDot(color: Palette.green),
         const SizedBox(width: Gap.sm),
-        Text(
-          online ? 'Wi-Fi подключено' : 'Нет связи с ESP32',
-          style: AppText.secondary.copyWith(color: Palette.onBgMuted),
+        Expanded(
+          child: Text(
+            'Подключено: ${_sourceLabel(state.deviceSource)}$updated',
+            style: AppText.secondary.copyWith(color: Palette.onBgMuted),
+          ),
         ),
       ],
     );
   }
+}
+
+/// Название источника показаний из ответа устройства.
+String _sourceLabel(String source) => switch (source) {
+      'usb' => 'USB-мост',
+      'wifi' => 'Wi-Fi модуль',
+      _ => 'Устройство',
+    };
+
+/// Сколько времени прошло с последнего ответа устройства.
+String _ago(Duration diff) {
+  final seconds = diff.inSeconds;
+  if (seconds < 60) {
+    return '${_plural(seconds, 'секунду', 'секунды', 'секунд')} назад';
+  }
+  final minutes = diff.inMinutes;
+  if (minutes < 60) {
+    return '${_plural(minutes, 'минуту', 'минуты', 'минут')} назад';
+  }
+  return '${_plural(diff.inHours, 'час', 'часа', 'часов')} назад';
+}
+
+String _plural(int n, String one, String few, String many) {
+  final mod10 = n % 10;
+  final mod100 = n % 100;
+  if (mod10 == 1 && mod100 != 11) return '$n $one';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return '$n $few';
+  }
+  return '$n $many';
+}
+
+/// Подпись изменения показателя: «за 10 мин: +2.3 °C».
+///
+/// Единица идёт вместе с пробелом или без него, как в подписях
+/// значений: «+20%», «+2.3 °C».
+String? _trendText((double, int)? trend, int decimals, String unit) {
+  if (trend == null) return null;
+  final (delta, seconds) = trend;
+  final window = seconds < 60 ? '$seconds с' : '${seconds ~/ 60} мин';
+  final rounded = double.parse(delta.toStringAsFixed(decimals));
+  final sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
+  final value = rounded.abs().toStringAsFixed(decimals);
+  return 'за $window: $sign$value$unit';
 }
 
 class _CameraBlock extends StatelessWidget {
@@ -286,6 +361,8 @@ class _SensorCard extends StatelessWidget {
     required this.targetMin,
     required this.targetMax,
     required this.norm,
+    this.showMeter = true,
+    this.trend,
   });
 
   final String title;
@@ -297,6 +374,8 @@ class _SensorCard extends StatelessWidget {
   final double targetMin;
   final double targetMax;
   final String norm;
+  final bool showMeter;
+  final String? trend;
 
   @override
   Widget build(BuildContext context) {
@@ -311,17 +390,27 @@ class _SensorCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(value, style: AppText.figureSm),
           ),
-          const SizedBox(height: Gap.sm),
-          RangeMeter(
-            value: valueNumber,
-            min: meterMin,
-            max: meterMax,
-            targetMin: targetMin,
-            targetMax: targetMax,
-            color: color,
-          ),
-          const SizedBox(height: Gap.xs),
+          if (showMeter) ...[
+            const SizedBox(height: Gap.sm),
+            RangeMeter(
+              value: valueNumber,
+              min: meterMin,
+              max: meterMax,
+              targetMin: targetMin,
+              targetMax: targetMax,
+              color: color,
+            ),
+            const SizedBox(height: Gap.xs),
+          ] else
+            const SizedBox(height: Gap.sm),
           Text(norm, style: AppText.caption),
+          if (trend != null) ...[
+            const SizedBox(height: Gap.xs),
+            Text(
+              trend!,
+              style: AppText.caption.copyWith(color: Palette.ink),
+            ),
+          ],
         ],
       ),
     );

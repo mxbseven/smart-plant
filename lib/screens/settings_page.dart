@@ -81,7 +81,12 @@ class _SettingsPageState extends State<SettingsPage> {
               const Divider(height: Gap.xxxl),
               TextField(
                 controller: _ipController,
-                decoration: _fieldDecoration('IP-адрес ESP32 DevKit'),
+                decoration: _fieldDecoration('IP-адрес устройства'),
+              ),
+              const SizedBox(height: Gap.xs),
+              Text(
+                'IP компьютера с USB-мостом или Wi-Fi модуля',
+                style: AppText.caption,
               ),
               const SizedBox(height: Gap.lg),
               TextField(

@@ -45,7 +45,18 @@ class _JournalPageState extends State<JournalPage> {
                 ],
               ),
               const SizedBox(height: Gap.lg),
-              MetricChart(samples: state.samples, metric: _metric),
+              if (_metric == ChartMetric.soil && !state.soilAvailable)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Gap.xxl),
+                  child: Center(
+                    child: Text(
+                      'Датчик почвы не подключён',
+                      style: AppText.secondary,
+                    ),
+                  ),
+                )
+              else
+                MetricChart(samples: state.samples, metric: _metric),
             ],
           ),
         ),

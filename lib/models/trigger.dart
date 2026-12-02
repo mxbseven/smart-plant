@@ -37,8 +37,11 @@ class Trigger {
   static const double humiditySpan = 30;
 
   /// Условие выполняется: каждый показатель внутри своего диапазона.
-  bool isActive(int soil, double temp, int humidity) =>
-      _inside(soil.toDouble(), soilMin, soilMax) &&
+  ///
+  /// Показатель без датчика (null) условие не подтверждает:
+  /// неизвестное значение не считается нормой.
+  bool isActive(int? soil, double temp, int humidity) =>
+      _inside(soil?.toDouble(), soilMin, soilMax) &&
       _inside(temp, tempMin, tempMax) &&
       _inside(humidity.toDouble(), humidityMin, humidityMax);
 
@@ -46,28 +49,32 @@ class Trigger {
   ///
   /// Внутри диапазона оценка растёт с расстоянием до ближайшего
   /// порога, снаружи падает по мере удаления от него. Среднее
-  /// берётся только по показателям, участвующим в условии.
-  double match(int soil, double temp, int humidity) {
+  /// берётся только по показателям, участвующим в условии
+  /// и имеющим датчик. Если измеренного ничего нет, совпадение 0.
+  double match(int? soil, double temp, int humidity) {
     var sum = 0.0;
     var count = 0;
 
-    void add(double value, double? min, double? max, double span) {
+    void add(double? value, double? min, double? max, double span) {
       if (min == null && max == null) return;
+      if (value == null) return;
       sum += _score(value, min, max, span);
       count++;
     }
 
-    add(soil.toDouble(), soilMin, soilMax, soilSpan);
+    add(soil?.toDouble(), soilMin, soilMax, soilSpan);
     add(temp, tempMin, tempMax, tempSpan);
     add(humidity.toDouble(), humidityMin, humidityMax, humiditySpan);
 
-    return count == 0 ? 1 : sum / count;
+    return count == 0 ? 0 : sum / count;
   }
 
   /// Текущие показатели, участвующие в условии.
-  String reading(int soil, double temp, int humidity) {
+  ///
+  /// Показатель без датчика не попадает в список.
+  String reading(int? soil, double temp, int humidity) {
     final parts = <String>[];
-    if (soilMin != null || soilMax != null) {
+    if ((soilMin != null || soilMax != null) && soil != null) {
       parts.add('почва ${_fmt(soil.toDouble())}%');
     }
     if (tempMin != null || tempMax != null) {
@@ -79,8 +86,15 @@ class Trigger {
     return parts.join(', ');
   }
 
-  static bool _inside(double value, double? min, double? max) =>
-      (min == null || value >= min) && (max == null || value <= max);
+  /// Пустой диапазон показателя условие не ограничивает,
+  /// неизвестное значение (null) условие не подтверждает.
+  static bool _inside(double? value, double? min, double? max) {
+    if (min == null && max == null) return true;
+    if (value == null) return false;
+    if (min != null && value < min) return false;
+    if (max != null && value > max) return false;
+    return true;
+  }
 
   static double _score(double value, double? min, double? max, double span) {
     if (_inside(value, min, max)) {

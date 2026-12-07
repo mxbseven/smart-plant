@@ -37,7 +37,7 @@
 #define DEVICE_NAME         "ESP32-Plant"
 
 #define DHTPIN 4
-#define DHTTYPE DHT11    // для DHT22 поменять на DHT22
+#define DHTTYPE DHT22    // для DHT11 поменять на DHT11
 #define INTERVAL_MS 2000
 
 DHT dht(DHTPIN, DHTTYPE);
@@ -135,6 +135,15 @@ void setup() {
 void loop() {
   const float temp = dht.readTemperature();
   const float humidity = dht.readHumidity();
+
+  // Показания датчика видны и без телефона: откройте Serial
+  // Monitor на 115200, значения печатаются каждые 2 секунды.
+  if (isnan(temp) || isnan(humidity)) {
+    Serial.println("DHT: reading failed, check wiring");
+  } else {
+    Serial.printf("DHT: temperature %.1f C, humidity %.0f %%\n",
+                  temp, humidity);
+  }
 
   if (deviceConnected && !isnan(temp) && !isnan(humidity)) {
     char packet[64];

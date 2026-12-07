@@ -8,3 +8,4 @@ build/
 
 # Android (создаётся в CI через flutter create)
 android/
+__pycache__/

@@ -6,6 +6,9 @@
 // Приложение само находит ESP32-Plant, подписывается на
 // характеристику и обновляет показания, Wi-Fi не нужен.
 //
+// Прошивка работает на ядрах ESP32 3.x (BLEDevice.h) и 4.x
+// (новый API BLE.h): ядро 4.0 удалило старую библиотеку.
+//
 // Проводка DHT11/DHT22:
 //   VCC  -> 5V (или 3V3)
 //   GND  -> GND
@@ -17,11 +20,17 @@
 // Датчик не ответил: пакет не шлётся, приложение честно показывает
 // время последнего обновления и подсвечивает показания жёлтым.
 
+#include <Arduino.h>
+#include <DHT.h>
+
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+#include <BLE.h>
+#else
 #include <BLEDevice.h>
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
-#include <DHT.h>
+#endif
 
 #define SERVICE_UUID        "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
 #define CHARACTERISTIC_UUID "beb5483e-36e1-4688-b7f5-ea07361b26a8"
@@ -33,9 +42,18 @@
 
 DHT dht(DHTPIN, DHTTYPE);
 
+bool deviceConnected = false;
+
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+
+// ---- Ядро ESP32 4.x: новый API BLE ----
+BLECharacteristic notifyChr;
+
+#else
+
+// ---- Ядро ESP32 3.x: классический API BLE ----
 BLEServer *pServer = NULL;
 BLECharacteristic *pCharacteristic = NULL;
-bool deviceConnected = false;
 bool oldDeviceConnected = false;
 
 class ServerCallbacks : public BLEServerCallbacks {
@@ -43,9 +61,55 @@ class ServerCallbacks : public BLEServerCallbacks {
   void onDisconnect(BLEServer *server) { deviceConnected = false; }
 };
 
+#endif
+
 void setup() {
   Serial.begin(115200);
   dht.begin();
+
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+
+  if (!BLE.begin(DEVICE_NAME)) {
+    Serial.println("BLE: begin failed");
+    while (true) {
+      delay(1000);
+    }
+  }
+
+  BLEServer server = BLE.createServer();
+  server.onConnect([](BLEServer s, const BLEConnInfo &conn) {
+    deviceConnected = true;
+  });
+  server.onDisconnect([](BLEServer s, const BLEConnInfo &conn, uint8_t reason) {
+    deviceConnected = false;
+    BLE.startAdvertising();
+    Serial.println("BLE: advertising restarted");
+  });
+
+  BLEService svc = server.createService(SERVICE_UUID);
+  notifyChr = svc.createCharacteristic(
+      CHARACTERISTIC_UUID,
+      BLEProperty::Read | BLEProperty::Notify,
+      BLEPermission::ReadOpen);
+
+  if (!server.start()) {
+    Serial.println("BLE: server start failed");
+    while (true) {
+      delay(1000);
+    }
+  }
+
+  BLEAdvertising adv = BLE.getAdvertising();
+  adv.addServiceUUID(SERVICE_UUID);
+  if (!adv.start()) {
+    Serial.println("BLE: advertising start failed");
+    while (true) {
+      delay(1000);
+    }
+  }
+  Serial.println("BLE: advertising as ESP32-Plant");
+
+#else
 
   BLEDevice::init(DEVICE_NAME);
   pServer = BLEDevice::createServer();
@@ -64,6 +128,8 @@ void setup() {
   pAdvertising->setScanResponse(true);
   BLEDevice::startAdvertising();
   Serial.println("BLE: advertising as ESP32-Plant");
+
+#endif
 }
 
 void loop() {
@@ -74,10 +140,17 @@ void loop() {
     char packet[64];
     snprintf(packet, sizeof(packet), "{\"temp\":%.1f,\"humidity\":%.0f}",
              temp, humidity);
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+    notifyChr.setValue((const uint8_t *)packet, strlen(packet));
+    notifyChr.notify();
+#else
     pCharacteristic->setValue((uint8_t *)packet, strlen(packet));
     pCharacteristic->notify();
+#endif
   }
 
+#if ESP_ARDUINO_VERSION_MAJOR < 4
+  // Перезапуск рекламы после разрыва (в 4.x это делает onDisconnect).
   if (!deviceConnected && oldDeviceConnected) {
     delay(500);  // стек освобождает соединение перед новым рекламным пакетом
     BLEDevice::startAdvertising();
@@ -87,6 +160,7 @@ void loop() {
   if (deviceConnected && !oldDeviceConnected) {
     oldDeviceConnected = deviceConnected;
   }
+#endif
 
   delay(INTERVAL_MS);
 }

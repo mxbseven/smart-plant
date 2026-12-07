@@ -16,6 +16,7 @@ import '../models/thresholds.dart';
 import '../models/trigger.dart';
 import '../models/violation.dart';
 import '../theme/app_theme.dart';
+import 'esp_ble.dart';
 
 /// Состояние приложения: настройки связи, показания датчиков,
 /// история растения, график и журнал событий.
@@ -23,6 +24,9 @@ class AppState extends ChangeNotifier {
   AppState._();
 
   static const Duration pollInterval = Duration(seconds: 3);
+
+  /// Показания старше этого срока считаются устаревшими.
+  static const Duration readingStaleAfter = Duration(seconds: 10);
   static const int maxSamples = 400;
   static const int maxEvents = 150;
 
@@ -52,11 +56,18 @@ class AppState extends ChangeNotifier {
   /// Время последнего ответа устройства.
   DateTime? lastUpdate;
 
+  /// Фаза Bluetooth-подключения к ESP32.
+  EspBleState btState = EspBleState.idle;
+
+  /// Ход или ошибка последней попытки Bluetooth-подключения.
+  String btMessage = '';
+
   final Set<String> historyIds = <String>{'powdery_mildew'};
   final List<SensorSample> samples = <SensorSample>[];
   final List<JournalEvent> events = <JournalEvent>[];
 
   final Map<String, Violation> _active = <String, Violation>{};
+  final EspBleLink _ble = EspBleLink();
   Timer? _timer;
 
   static Future<AppState> load() async {
@@ -90,6 +101,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    _ble.dispose();
     super.dispose();
   }
 
@@ -126,6 +138,10 @@ class AppState extends ChangeNotifier {
     if (demoMode) {
       _simulate();
       connected = true;
+    } else if (btState == EspBleState.connected) {
+      // Показания приходят сами по Bluetooth, опрос по HTTP не нужен.
+      connected = lastUpdate != null &&
+          DateTime.now().difference(lastUpdate!) < readingStaleAfter;
     } else {
       connected = await _fetchSensors();
     }
@@ -433,6 +449,11 @@ class AppState extends ChangeNotifier {
     espIp = ip;
     camUrl = streamUrl;
     demoMode = demo;
+    // Настройка Wi-Fi: ошибка прошлого поиска Bluetooth неактуальна.
+    if (btState == EspBleState.failed) {
+      btState = EspBleState.idle;
+      btMessage = '';
+    }
     await _prefs.setString('esp_ip', espIp);
     await _prefs.setString('cam_url', camUrl);
     await _prefs.setBool('demo_mode', demoMode);
@@ -450,6 +471,78 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       return 'Не удалось подключиться к $espIp';
     }
+  }
+
+  /// Поиск ESP32 по сервису показаний и подписка на его пакеты.
+  ///
+  /// Демо-режим выключается: подключаемся ради настоящих показаний.
+  /// Если поиск не удался, демо возвращается, чтобы экран не пустел.
+  /// Возвращает пустую строку при успехе и текст ошибки иначе.
+  Future<String> connectBluetooth() async {
+    final wasDemo = demoMode;
+    if (demoMode) {
+      demoMode = false;
+      await _prefs.setBool('demo_mode', false);
+      notifyListeners();
+    }
+
+    btState = EspBleState.searching;
+    btMessage = 'Ищем ESP32 поблизости';
+    notifyListeners();
+
+    final error = await _ble.connectAndListen(
+      onProgress: (phase, message) {
+        btState = phase;
+        btMessage = message;
+        notifyListeners();
+      },
+      onReading: _applyBleReading,
+      onLost: _onBluetoothLost,
+    );
+
+    if (error == null) {
+      btState = EspBleState.connected;
+      btMessage = '';
+      connected = true;
+      notifyListeners();
+      return 'Подключено по Bluetooth';
+    }
+
+    await _ble.disconnect();
+    btState = EspBleState.failed;
+    btMessage = error;
+    if (wasDemo) {
+      demoMode = true;
+      await _prefs.setBool('demo_mode', true);
+    }
+    notifyListeners();
+    return error;
+  }
+
+  Future<void> disconnectBluetooth() async {
+    await _ble.disconnect();
+    btState = EspBleState.idle;
+    btMessage = '';
+    notifyListeners();
+  }
+
+  void _onBluetoothLost(String reason) {
+    btState = EspBleState.failed;
+    btMessage = reason;
+    connected = false;
+    notifyListeners();
+  }
+
+  /// Приём пакета с ESP32: воздух есть всегда, датчика почвы нет.
+  void _applyBleReading(BleReading reading) {
+    soilAvailable = reading.soil != null;
+    if (reading.soil != null) soil = reading.soil!;
+    temperature = reading.temperature;
+    humidity = reading.humidity;
+    deviceSource = 'bluetooth';
+    lastUpdate = DateTime.now();
+    connected = true;
+    notifyListeners();
   }
 
   Future<void> setAngle(int value) async {

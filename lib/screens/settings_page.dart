@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/regions.dart';
 import '../state/app_state.dart';
+import '../state/esp_ble.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
 import '../widgets/chips.dart';
@@ -41,6 +42,10 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final t = state.thresholds;
+    final btConnected = state.btState == EspBleState.connected;
+    final btBusy = state.btState == EspBleState.searching ||
+        state.btState == EspBleState.connecting;
+    final btStatus = _bluetoothStatus(state);
 
     return ListView(
       padding: const EdgeInsets.all(Gap.lg),
@@ -116,6 +121,42 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: _save,
                   child: const Text('Сохранить'),
                 ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Gap.md),
+        AppCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Bluetooth',
+                      style: AppText.body
+                          .copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: Gap.xs),
+                    Row(
+                      children: [
+                        StatusDot(color: btStatus.$2),
+                        const SizedBox(width: Gap.sm),
+                        Expanded(
+                          child: Text(btStatus.$1, style: AppText.secondary),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Gap.md),
+              OutlinedButton(
+                style: secondaryButtonStyle(),
+                onPressed: btBusy ? null : _toggleBluetooth,
+                child: Text(btConnected ? 'Отключить' : 'Подключить'),
               ),
             ],
           ),
@@ -298,7 +339,28 @@ class _SettingsPageState extends State<SettingsPage> {
       const SnackBar(content: Text('Настройки сохранены')),
     );
   }
+
+  Future<void> _toggleBluetooth() async {
+    final state = widget.state;
+    if (state.btState == EspBleState.connected) {
+      await state.disconnectBluetooth();
+      return;
+    }
+    await state.connectBluetooth();
+    if (!mounted) return;
+    // Подключение выключает демо-режим, переключатель повторяет состояние.
+    setState(() => _demo = state.demoMode);
+  }
 }
+
+/// Точка и текст статуса Bluetooth: цвет повторяет реальное состояние.
+(String, Color) _bluetoothStatus(AppState state) => switch (state.btState) {
+      EspBleState.idle => ('Не подключено', Palette.inkMuted),
+      EspBleState.searching => (state.btMessage, Palette.amber),
+      EspBleState.connecting => (state.btMessage, Palette.amber),
+      EspBleState.connected => ('ESP32 отправляет показания', Palette.green),
+      EspBleState.failed => (state.btMessage, Palette.red),
+    };
 
 class _ThresholdRow extends StatelessWidget {
   const _ThresholdRow({

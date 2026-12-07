@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/violation.dart';
 import '../state/app_state.dart';
+import '../state/esp_ble.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_card.dart';
 import '../widgets/camera_view.dart';
@@ -133,7 +134,40 @@ class _ConnectionLabel extends StatelessWidget {
       );
     }
 
+    if (state.btState == EspBleState.connected) {
+      return _bluetoothLabel(state);
+    }
+
     if (!state.connected) {
+      if (state.btState == EspBleState.searching ||
+          state.btState == EspBleState.connecting) {
+        return Row(
+          children: [
+            StatusDot(color: Palette.amber),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: Text(
+                state.btMessage,
+                style: AppText.secondary.copyWith(color: Palette.onBgMuted),
+              ),
+            ),
+          ],
+        );
+      }
+      if (state.btState == EspBleState.failed && state.btMessage.isNotEmpty) {
+        return Row(
+          children: [
+            StatusDot(color: Palette.red),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: Text(
+                'Bluetooth: ${state.btMessage}',
+                style: AppText.secondary.copyWith(color: Palette.onBgMuted),
+              ),
+            ),
+          ],
+        );
+      }
       return Row(
         children: [
           StatusDot(color: Palette.red),
@@ -170,8 +204,32 @@ class _ConnectionLabel extends StatelessWidget {
 String _sourceLabel(String source) => switch (source) {
       'usb' => 'USB-мост',
       'wifi' => 'Wi-Fi модуль',
+      'bluetooth' => 'Bluetooth',
       _ => 'Устройство',
     };
+
+/// Подпись Bluetooth: зелёная точка, пока пакеты свежие,
+/// жёлтая, когда плата молчит дольше нормы.
+Widget _bluetoothLabel(AppState state) {
+  final updated = state.lastUpdate == null
+      ? ''
+      : ', обновлено ${_ago(DateTime.now().difference(state.lastUpdate!))}';
+  final stale = state.lastUpdate == null ||
+      DateTime.now().difference(state.lastUpdate!) >
+          AppState.readingStaleAfter;
+  return Row(
+    children: [
+      StatusDot(color: stale ? Palette.amber : Palette.green),
+      const SizedBox(width: Gap.sm),
+      Expanded(
+        child: Text(
+          'Подключено: Bluetooth$updated',
+          style: AppText.secondary.copyWith(color: Palette.onBgMuted),
+        ),
+      ),
+    ],
+  );
+}
 
 /// Сколько времени прошло с последнего ответа устройства.
 String _ago(Duration diff) {

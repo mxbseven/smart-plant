@@ -47,7 +47,9 @@ void main() {
 
     expect(find.text('Регион'), findsOneWidget);
 
-    await tester.drag(find.text('Регион'), const Offset(0, -500));
+    // Якорь у верха: заголовок «Регион» из-за новой карточки
+    // упирается в панель навигации и не принимает перетаскивание.
+    await tester.drag(find.text('Связь'), const Offset(0, -600));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -70,12 +72,14 @@ void main() {
     await tester.tap(find.byType(NavigationDestination).at(4));
     await tester.pump();
 
-    await tester.drag(find.text('Регион'), const Offset(0, -300));
+    await tester.drag(find.text('Связь'), const Offset(0, -600));
     await tester.pump();
 
     // Области Казахстана скрыты, пока выбран весь мир.
     expect(find.text('Акмолинская область'), findsNothing);
 
+    await tester.ensureVisible(find.text('Казахстан'));
+    await tester.pump();
     await tester.tap(find.text('Казахстан'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -89,6 +93,8 @@ void main() {
     expect(find.text('Акмолинская область'), findsOneWidget);
     expect(find.text('Казахстан'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Акмолинская область'));
+    await tester.pump();
     await tester.tap(find.text('Акмолинская область'));
     await tester.pump();
 

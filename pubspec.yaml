@@ -16,6 +16,7 @@ dependencies:
   tflite_flutter: ^0.12.1
   image_picker: ^1.2.4
   image: ^4.13.1
+  flutter_blue_plus: ^2.3.16
 
 dev_dependencies:
   flutter_test:

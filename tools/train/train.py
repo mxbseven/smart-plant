@@ -503,6 +503,10 @@ def parse_args():
 
 def main():
     args = parse_args()
+    if args.dry_run and args.install:
+        raise SystemExit('--install нельзя совмещать с --dry-run: '
+                         'синтетическая модель затёрла бы рабочую '
+                         'в assets/models/')
 
     # TensorFlow импортируется после разбора аргументов, чтобы
     # --help и --dry-run работали на машине без GPU-окружения.

@@ -270,11 +270,18 @@ class _CameraBlock extends StatefulWidget {
 class _CameraBlockState extends State<_CameraBlock> {
   /// Период распознавания: модель грузится один раз, кадр берётся
   /// свежий, поэтому опрос не мешает просмотру потока.
-  static const Duration _classifyEvery = Duration(seconds: 5);
+  ///
+  /// Кадры из видео шумят, поэтому ответ берётся не по одному кадру,
+  /// а голосованием по окну [_windowSize] последних распознаваний.
+  static const Duration _classifyEvery = Duration(seconds: 3);
+
+  /// Сколько последних кадров участвуют в голосовании.
+  static const int _windowSize = 5;
 
   Timer? _timer;
   Uint8List? _latestFrame;
-  PlantPrediction? _prediction;
+  final _window = <PlantPrediction>[];
+  Consensus? _consensus;
   var _working = false;
 
   @override
@@ -304,11 +311,15 @@ class _CameraBlockState extends State<_CameraBlock> {
     try {
       final predictions = await PlantClassifier.classify(frame, topK: 1);
       if (!mounted || predictions.isEmpty) return;
-      setState(() => _prediction = predictions.first);
+      setState(() {
+        _window.add(predictions.first);
+        if (_window.length > _windowSize) _window.removeAt(0);
+        _consensus = consensusOf(_window);
+      });
     } catch (_) {
       // Модель не загрузилась или кадр не разобран: подпись просто
       // не показывается, поток продолжает идти.
-      if (mounted) setState(() => _prediction = null);
+      if (mounted) setState(() => _consensus = null);
     } finally {
       _working = false;
     }
@@ -331,12 +342,12 @@ class _CameraBlockState extends State<_CameraBlock> {
             left: Gap.md,
             child: _VideoChip(label: 'Камера'),
           ),
-          if (_prediction != null)
+          if (_consensus != null)
             Positioned(
               left: Gap.md,
               right: Gap.md,
               bottom: Gap.md,
-              child: _RecognitionChip(prediction: _prediction!),
+              child: _RecognitionChip(consensus: _consensus!),
             ),
         ],
       ),
@@ -371,18 +382,21 @@ class _VideoChip extends StatelessWidget {
   }
 }
 
-/// Распознанный болезнь или культура поверх видео: точка повторяет
-/// уверенность модели, ниже порога подпись честно говорит о сомнении.
+/// Распознанная культура или болезнь поверх видео: ответ голосования
+/// по окну кадров, точка повторяет уверенность модели, а кадры в окне
+/// показывают, насколько стабильно видео даёт тот же ответ.
 class _RecognitionChip extends StatelessWidget {
-  const _RecognitionChip({required this.prediction});
+  const _RecognitionChip({required this.consensus});
 
-  final PlantPrediction prediction;
+  final Consensus consensus;
 
   @override
   Widget build(BuildContext context) {
-    final text = prediction.isReliable
-        ? '${prediction.plant} · ${prediction.disease}'
-        : 'Модель не уверена: ${prediction.plant} · ${prediction.disease}';
+    final prediction = consensus.prediction;
+    final doubts = !consensus.isMajority || !prediction.isReliable;
+    final text = doubts
+        ? 'Модель не уверена: ${prediction.plant} · ${prediction.disease}'
+        : '${prediction.plant} · ${prediction.disease}';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: Gap.xs),
@@ -397,7 +411,7 @@ class _RecognitionChip extends StatelessWidget {
           const SizedBox(width: Gap.sm),
           Flexible(
             child: Text(
-              '$text · ${prediction.percent}%',
+              '$text · ${prediction.percent}% · ${consensus.votes}/${consensus.total} кадров',
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,

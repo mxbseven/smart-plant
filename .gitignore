@@ -8,4 +8,10 @@ build/
 
 # Android (создаётся в CI через flutter create)
 android/
-__pycache__/
+__pycache__
+
+# Данные и результаты обучения модели (tools/train)
+/output/
+plantvillage/
+plantdoc/
+tools/train/output//

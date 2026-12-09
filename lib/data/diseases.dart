@@ -256,6 +256,210 @@ final List<PlantDisease> kDiseasesDatabase = <PlantDisease>[
     seasons: const <Season>[Season.spring, Season.summer],
     trigger: Trigger(humidityMin: 65, tempMin: 20, tempMax: 30),
   ),
+  PlantDisease(
+    id: 'cladosporiosis',
+    name: 'Кладоспориоз',
+    summary: 'Бурая пятнистость листьев томата, любит сырой тепличный воздух.',
+    regions: const <String>['world'],
+    risk: RiskLevel.high,
+    triggerSummary: 'Влажность воздуха выше 80% при температуре 20-26 °C',
+    symptoms:
+        'Бурые пятна с нижней стороны листа, сверху желтоватые размытые участки, лист сохнет.',
+    treatment:
+        'Обработать препаратом с медью, проветривать теплицу, удалить поражённые листья.',
+    prevention:
+        'Поливать под корень, не мочить листья, держать влажность воздуха ниже 80%.',
+    oftenFollows: const <String>['botrytis'],
+    seasons: const <Season>[Season.spring, Season.summer],
+    trigger: Trigger(humidityMin: 80, tempMin: 20, tempMax: 26),
+  ),
+  PlantDisease(
+    id: 'septoria',
+    name: 'Септориоз листьев',
+    summary: 'Пятнистость листьев, распространяется брызгами воды с почвы.',
+    regions: const <String>['world'],
+    risk: RiskLevel.medium,
+    triggerSummary: 'Влажность воздуха выше 80% при температуре 15-25 °C',
+    symptoms:
+        'Светлые пятна с тёмной каймой, пожелтение и опадение нижних листьев.',
+    treatment:
+        'Удалить поражённые листья, обработать фунгицидом дважды с перерывом в 10 дней.',
+    prevention:
+        'Мульчировать почву, поливать утром, не сажать растения слишком густо.',
+    oftenFollows: const <String>['early_blight'],
+    seasons: const <Season>[Season.spring, Season.summer],
+    trigger: Trigger(humidityMin: 80, tempMin: 15, tempMax: 25),
+  ),
+  PlantDisease(
+    id: 'anthracnose',
+    name: 'Антракноз',
+    summary: 'Пятнистость плодов и листьев, развивается на ранах и в сырости.',
+    regions: const <String>['world'],
+    risk: RiskLevel.high,
+    triggerSummary: 'Влажность воздуха выше 85% при температуре 22-30 °C',
+    symptoms:
+        'Вдавленные тёмные пятна на плодах, язвы на стеблях, листья буреют по краям.',
+    treatment:
+        'Удалить поражённые плоды, обработать контактным фунгицидом, подкормить калием.',
+    prevention:
+        'Не травмировать плоды, дезинфицировать инструмент, соблюдать вентиляцию.',
+    oftenFollows: const <String>['botrytis'],
+    seasons: const <Season>[Season.spring, Season.summer, Season.autumn],
+    trigger: Trigger(humidityMin: 85, tempMin: 22, tempMax: 30),
+  ),
+  PlantDisease(
+    id: 'bacterial_wilt',
+    name: 'Бактериальная увядание',
+    summary: 'Бактерия живёт в почве и закупоривает сосуды, растение вянет за дни.',
+    regions: const <String>['world'],
+    risk: RiskLevel.critical,
+    triggerSummary: 'Температура выше 25 °C при влажности воздуха выше 70%',
+    symptoms:
+        'Внезапное увядание полива, стебель тёмный у основания, на срезе мутная слизь.',
+    treatment:
+        'Выкопать и сжечь растение, обработать почву бактерицидом, инструмент продезинфицировать.',
+    prevention:
+        'Менять место посадки, не переувлажнять почву, брать семена у проверенных продавцов.',
+    oftenFollows: const <String>['root_rot'],
+    seasons: const <Season>[Season.summer],
+    trigger: Trigger(tempMin: 25, humidityMin: 70),
+  ),
+  PlantDisease(
+    id: 'sclerotinia',
+    name: 'Склеротиниоз',
+    summary: 'Белая гниль с белым налётом и чёрными склеротиями у корня.',
+    regions: const <String>['world'],
+    risk: RiskLevel.high,
+    triggerSummary: 'Влажность воздуха выше 85% при температуре 15-25 °C',
+    symptoms:
+        'Белый ватный налёт на стебле у почвы, стебель мягкий, плоды буреют и гниют.',
+    treatment:
+        'Удалить поражённые части, присыпать золой, обработать фунгицидом и подсушить почву.',
+    prevention:
+        'Не загущать посадки, проветривать, убирать растительные остатки осенью.',
+    oftenFollows: const <String>['botrytis'],
+    seasons: const <Season>[Season.spring, Season.autumn],
+    trigger: Trigger(humidityMin: 85, tempMin: 15, tempMax: 25),
+  ),
+  PlantDisease(
+    id: 'target_spot',
+    name: 'Точечный некроз листа',
+    summary: 'Концентрические пятна на листьях, очаги быстро сливаются.',
+    regions: const <String>['world'],
+    risk: RiskLevel.medium,
+    triggerSummary: 'Влажность воздуха выше 80% при температуре 20-28 °C',
+    symptoms:
+        'Пятна с концентрическими кругами, желтеющая ткань вокруг пятна, лист отмирает.',
+    treatment:
+        'Удалить поражённые листья, обработать фунгицидом, улучшить проветривание.',
+    prevention:
+        'Дезинфицировать почву перед посадкой, не поливать по листьям, чередовать культуры.',
+    oftenFollows: const <String>['early_blight'],
+    seasons: const <Season>[Season.summer, Season.autumn],
+    trigger: Trigger(humidityMin: 80, tempMin: 20, tempMax: 28),
+  ),
+  PlantDisease(
+    id: 'bacterial_spot',
+    name: 'Бактериальная пятнистость',
+    summary: 'Мелкие маслянистые пятна на листьях и плодах перца и томата.',
+    regions: const <String>['world'],
+    risk: RiskLevel.medium,
+    triggerSummary: 'Влажность воздуха выше 80% при температуре 24-32 °C',
+    symptoms:
+        'Мелкие тёмные пятна с жёлтой каймой, плоды деформируются, листья дырявятся.',
+    treatment:
+        'Обработать препаратом на основе меди, удалить тяжело поражённые листья.',
+    prevention:
+        'Не работать по влажным листьям, протравливать семена, менять место посадки.',
+    oftenFollows: const <String>['early_blight'],
+    seasons: const <Season>[Season.summer],
+    trigger: Trigger(humidityMin: 80, tempMin: 24, tempMax: 32),
+  ),
+  PlantDisease(
+    id: 'leaf_curl',
+    name: 'Жёлтая курчавость листа',
+    summary: 'Вирус переносят белокрылка и тля, листья мельчают и скручиваются.',
+    regions: const <String>['world'],
+    risk: RiskLevel.critical,
+    triggerSummary: 'Температура 18-32 °C при влажности воздуха выше 40%',
+    symptoms:
+        'Желтеющие скрученные листья, замедленный рост, цветоносы деформируются.',
+    treatment:
+        'Удалить поражённые растения, вылечить вирус нельзя, бороться с переносчиком.',
+    prevention:
+        'Сажать устойчивые сорта, ставить жёлтые ловушки, убирать сорняки вокруг теплицы.',
+    oftenFollows: const <String>['whitefly'],
+    seasons: const <Season>[Season.spring, Season.summer],
+    trigger: Trigger(tempMin: 18, tempMax: 32, humidityMin: 40),
+  ),
+  PlantDisease(
+    id: 'damping_off',
+    name: 'Чёрная ножка',
+    summary: 'Гниль основания стебля у всходов, погибают за несколько дней.',
+    regions: const <String>['world'],
+    risk: RiskLevel.high,
+    triggerSummary: 'Влажность воздуха выше 85% при температуре 15-24 °C',
+    symptoms:
+        'Тонкий стебель у почвы буреет и истончается, всход падает, не успев вытянуться.',
+    treatment:
+        'Убрать поражённые всходы, подсыпать сухой песок или золу, снизить полив.',
+    prevention:
+        'Протравливать семена, поливать редко, проветривать и не загущать посевы.',
+    oftenFollows: const <String>['root_rot'],
+    seasons: const <Season>[Season.spring],
+    trigger: Trigger(humidityMin: 85, tempMin: 15, tempMax: 24),
+  ),
+  PlantDisease(
+    id: 'rust',
+    name: 'Ржавчина листа',
+    summary: 'Оранжевые споры на нижней стороне листа, очаги растут при росе.',
+    regions: const <String>['world'],
+    risk: RiskLevel.medium,
+    triggerSummary: 'Влажность воздуха выше 85% при температуре 15-25 °C',
+    symptoms:
+        'Оранжевые бугорки на нижней стороне листа, сверху желтоватые пятна, лист сохнет.',
+    treatment:
+        'Удалить поражённые листья, обработать фунгицидом, подкормить фосфором и калием.',
+    prevention:
+        'Не поливать по листьям, убирать растительные остатки, сажать в проветриваемое место.',
+    oftenFollows: const <String>['powdery_mildew'],
+    seasons: const <Season>[Season.spring, Season.summer],
+    trigger: Trigger(humidityMin: 85, tempMin: 15, tempMax: 25),
+  ),
+  PlantDisease(
+    id: 'root_knot',
+    name: 'Зудневая нематода',
+    summary: 'Микроскопический червь в почве, вызывает узлы на корнях.',
+    regions: const <String>['world'],
+    risk: RiskLevel.high,
+    triggerSummary: 'Температура почвы 20-32 °C при влажности от 50%',
+    symptoms:
+        'Вялость растения при влажной почве, корни с узлами и утолщениями, отставание в росте.',
+    treatment:
+        'Удалить растения с корнями, пролечить почву нематоцидом, сменить грунт в контейнерах.',
+    prevention:
+        'Прогревать почву, сажать бархатцы-сидераты, не переносить заражённую землю на грядки.',
+    oftenFollows: const <String>['root_rot'],
+    seasons: const <Season>[Season.summer],
+    trigger: Trigger(soilMin: 50, tempMin: 20, tempMax: 32),
+  ),
+  PlantDisease(
+    id: 'southern_blight',
+    name: 'Южная гниль',
+    summary: 'Почвенный гриб, выжигает основание стебля в жару и сырости.',
+    regions: const <String>['world'],
+    risk: RiskLevel.critical,
+    triggerSummary: 'Влажность воздуха выше 85% при температуре 25-35 °C',
+    symptoms:
+        'Бурый налёт у основания стебля, плоды сопревают у почвы, растение быстро гибнет.',
+    treatment:
+        'Выкопать и сжечь растение, пролечить почву, обработать основание стебля фунгицидом.',
+    prevention:
+        'Не загущать посадки, мульчировать, менять место посадки и дезинфицировать инструмент.',
+    oftenFollows: const <String>['botrytis'],
+    seasons: const <Season>[Season.summer],
+    trigger: Trigger(humidityMin: 85, tempMin: 25, tempMax: 35),
+  ),
 ];
 
 PlantDisease? diseaseById(String id) {

@@ -1,6 +1,11 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/violation.dart';
+import '../services/plant_classifier.dart';
+import '../services/plant_recognition.dart';
 import '../state/app_state.dart';
 import '../state/esp_ble.dart';
 import '../theme/app_theme.dart';
@@ -8,6 +13,7 @@ import '../widgets/app_card.dart';
 import '../widgets/camera_view.dart';
 import '../widgets/chips.dart';
 import '../widgets/range_meter.dart';
+import '../widgets/recognition_card.dart';
 
 class MonitorPage extends StatelessWidget {
   const MonitorPage({super.key, required this.state});
@@ -106,10 +112,6 @@ class MonitorPage extends StatelessWidget {
           reason: hasRisk ? top.reasons.first : 'Нет совпадений с условиями болезней',
           violations: state.activeViolations,
         ),
-        if (state.demoMode) ...[
-          const SizedBox(height: Gap.md),
-          _DemoControls(state: state),
-        ],
       ],
     );
   }
@@ -122,18 +124,6 @@ class _ConnectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (state.demoMode) {
-      return Text(
-        'Демо-режим',
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w400,
-          color: Palette.onBgMuted,
-          height: 1.4,
-        ),
-      );
-    }
-
     if (state.btState == EspBleState.connected) {
       return _bluetoothLabel(state);
     }
@@ -268,50 +258,152 @@ String? _trendText((double, int)? trend, int decimals, String unit) {
   return 'за $window: $sign$value$unit';
 }
 
-class _CameraBlock extends StatelessWidget {
+class _CameraBlock extends StatefulWidget {
   const _CameraBlock({required this.state});
 
   final AppState state;
 
   @override
-  Widget build(BuildContext context) {
-    final String label;
-    if (state.demoMode) {
-      label = 'Демо-видео';
-    } else {
-      label = state.connected ? 'ESP32-CAM' : 'Нет потока';
-    }
+  State<_CameraBlock> createState() => _CameraBlockState();
+}
 
+class _CameraBlockState extends State<_CameraBlock> {
+  /// Период распознавания: модель грузится один раз, кадр берётся
+  /// свежий, поэтому опрос не мешает просмотру потока.
+  static const Duration _classifyEvery = Duration(seconds: 5);
+
+  Timer? _timer;
+  Uint8List? _latestFrame;
+  PlantPrediction? _prediction;
+  var _working = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (PlantClassifier.isSupported) {
+      _timer = Timer.periodic(_classifyEvery, (_) => _classify());
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Кадр из потока запоминается без перерисовки: он меняется
+  /// каждый кадр, а распознавание идёт своим темпом.
+  void _onFrame(Uint8List frame) {
+    _latestFrame = frame;
+  }
+
+  Future<void> _classify() async {
+    final frame = _latestFrame;
+    if (frame == null || _working) return;
+    _working = true;
+    try {
+      final predictions = await PlantClassifier.classify(frame, topK: 1);
+      if (!mounted || predictions.isEmpty) return;
+      setState(() => _prediction = predictions.first);
+    } catch (_) {
+      // Модель не загрузилась или кадр не разобран: подпись просто
+      // не показывается, поток продолжает идти.
+      if (mounted) setState(() => _prediction = null);
+    } finally {
+      _working = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SizedBox(
       height: 220,
       child: Stack(
         children: [
           Positioned.fill(
             child: CameraViewport(
-              demoMode: state.demoMode,
-              streamUrl: state.camUrl,
-              angle: state.cameraAngle,
+              streamUrl: widget.state.camUrl,
+              onFrame: _onFrame,
             ),
           ),
           Positioned(
             top: Gap.md,
             left: Gap.md,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Gap.sm,
-                vertical: Gap.xs,
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0x99000000),
-                borderRadius: BorderRadius.circular(Corners.chip),
-              ),
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+            child: _VideoChip(label: 'Камера'),
+          ),
+          if (_prediction != null)
+            Positioned(
+              left: Gap.md,
+              right: Gap.md,
+              bottom: Gap.md,
+              child: _RecognitionChip(prediction: _prediction!),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Полупрозрачная плашка поверх видео: белый текст на чёрном,
+/// как у плеера, поверх светлой и тёмной темы.
+class _VideoChip extends StatelessWidget {
+  const _VideoChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: Gap.xs),
+      decoration: BoxDecoration(
+        color: const Color(0x99000000),
+        borderRadius: BorderRadius.circular(Corners.chip),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// Распознанный болезнь или культура поверх видео: точка повторяет
+/// уверенность модели, ниже порога подпись честно говорит о сомнении.
+class _RecognitionChip extends StatelessWidget {
+  const _RecognitionChip({required this.prediction});
+
+  final PlantPrediction prediction;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = prediction.isReliable
+        ? '${prediction.plant} · ${prediction.disease}'
+        : 'Модель не уверена: ${prediction.plant} · ${prediction.disease}';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: Gap.xs),
+      decoration: BoxDecoration(
+        color: const Color(0x99000000),
+        borderRadius: BorderRadius.circular(Corners.chip),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StatusDot(color: confidenceColor(prediction.confidence)),
+          const SizedBox(width: Gap.sm),
+          Flexible(
+            child: Text(
+              '$text · ${prediction.percent}%',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
               ),
             ),
           ),
@@ -540,109 +632,3 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-class _DemoControls extends StatelessWidget {
-  const _DemoControls({required this.state});
-
-  final AppState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Демо-показания', style: AppText.sectionTitle),
-          const SizedBox(height: Gap.md),
-          _DemoRow(
-            label: 'Почва',
-            valueText: '${state.soil}%',
-            value: state.soil.clamp(10, 100).toDouble(),
-            min: 10,
-            max: 100,
-            divisions: 90,
-            onChanged: (v) => state.setDemoValues(
-              newSoil: v.round(),
-              newTemp: state.temperature,
-              newHumidity: state.humidity,
-            ),
-          ),
-          _DemoRow(
-            label: 'Температура',
-            valueText: '${state.temperature.toStringAsFixed(1)} °C',
-            value: state.temperature.clamp(10.0, 40.0).toDouble(),
-            min: 10,
-            max: 40,
-            divisions: 60,
-            onChanged: (v) => state.setDemoValues(
-              newSoil: state.soil,
-              newTemp: v,
-              newHumidity: state.humidity,
-            ),
-          ),
-          _DemoRow(
-            label: 'Воздух',
-            valueText: '${state.humidity}%',
-            value: state.humidity.clamp(20, 95).toDouble(),
-            min: 20,
-            max: 95,
-            divisions: 75,
-            onChanged: (v) => state.setDemoValues(
-              newSoil: state.soil,
-              newTemp: state.temperature,
-              newHumidity: v.round(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DemoRow extends StatelessWidget {
-  const _DemoRow({
-    required this.label,
-    required this.valueText,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String valueText;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: AppText.secondary),
-            Text(
-              valueText,
-              style: AppText.caption.copyWith(
-                color: Palette.ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        Slider(
-          value: value,
-          min: min,
-          max: max,
-          divisions: divisions,
-          onChanged: onChanged,
-        ),
-      ],
-    );
-  }
-}

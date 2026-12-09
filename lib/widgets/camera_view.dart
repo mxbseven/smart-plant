@@ -6,18 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import 'camera_stream.dart';
 
-/// Область просмотра: реальный поток ESP32-CAM или демо-кадр.
+/// Область просмотра: MJPEG-поток веб-камеры или ESP32-CAM.
+///
+/// Каждый принятый кадр отдаётся в [onFrame]: по нему монитор
+/// запускает распознавание болезни поверх видео.
 class CameraViewport extends StatelessWidget {
   const CameraViewport({
     super.key,
-    required this.demoMode,
     required this.streamUrl,
-    required this.angle,
+    this.onFrame,
   });
 
-  final bool demoMode;
   final String streamUrl;
-  final int angle;
+  final ValueChanged<Uint8List>? onFrame;
 
   @override
   Widget build(BuildContext context) {
@@ -28,64 +29,27 @@ class CameraViewport extends StatelessWidget {
         color: Palette.camera,
         borderRadius: BorderRadius.circular(Corners.card),
       ),
-      child: demoMode
-          ? DemoCameraView(angle: angle)
-          : Esp32CameraView(streamUrl: streamUrl),
+      child: MjpegCameraView(streamUrl: streamUrl, onFrame: onFrame),
     );
   }
 }
 
-class DemoCameraView extends StatelessWidget {
-  const DemoCameraView({super.key, required this.angle});
-
-  final int angle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.videocam_outlined, color: Colors.white54, size: 30),
-          const SizedBox(height: Gap.sm),
-          Text(
-            'Азимут $angle°',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: Gap.xs),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: Gap.xl),
-            child: Text(
-              'Демо-режим. Реальная камера подключается во вкладке «Настройки»',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white54,
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Читает MJPEG-поток ESP32-CAM и показывает последний кадр.
-class Esp32CameraView extends StatefulWidget {
-  const Esp32CameraView({super.key, required this.streamUrl});
+/// Читает MJPEG-поток и показывает последний кадр.
+class MjpegCameraView extends StatefulWidget {
+  const MjpegCameraView({
+    super.key,
+    required this.streamUrl,
+    this.onFrame,
+  });
 
   final String streamUrl;
+  final ValueChanged<Uint8List>? onFrame;
 
   @override
-  State<Esp32CameraView> createState() => _Esp32CameraViewState();
+  State<MjpegCameraView> createState() => _MjpegCameraViewState();
 }
 
-class _Esp32CameraViewState extends State<Esp32CameraView> {
+class _MjpegCameraViewState extends State<MjpegCameraView> {
   Uint8List? _frameBytes;
   String? _error;
   StreamSubscription<Uint8List>? _subscription;
@@ -98,7 +62,7 @@ class _Esp32CameraViewState extends State<Esp32CameraView> {
   }
 
   @override
-  void didUpdateWidget(covariant Esp32CameraView oldWidget) {
+  void didUpdateWidget(covariant MjpegCameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.streamUrl != widget.streamUrl) {
       setState(() {
@@ -132,6 +96,7 @@ class _Esp32CameraViewState extends State<Esp32CameraView> {
     return openMjpegStream(url).listen(
       (frame) {
         if (!mounted || attempt != _attempt) return;
+        widget.onFrame?.call(frame);
         setState(() {
           _frameBytes = frame;
           _error = null;
@@ -142,7 +107,7 @@ class _Esp32CameraViewState extends State<Esp32CameraView> {
         setState(() {
           _error = _frameBytes == null
               ? 'Не удалось подключиться к $url'
-              : 'Поток ESP32-CAM прерван';
+              : 'Поток камеры прерван';
         });
       },
       onDone: () {

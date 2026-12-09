@@ -109,7 +109,6 @@ void main() {
       await state.updateConnection(
         ip: '127.0.0.1:${server.port}',
         streamUrl: '',
-        demo: false,
       );
       return state;
     }
@@ -146,6 +145,13 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final state = await AppState.load();
 
+    tester.view.physicalSize = const Size(412 * 2.75, 915 * 2.75);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    // Первый опрос к плате завершается отдельно: даём ему отработать,
+    // иначе он допишет своё показание в уже заполненный график.
+    await tester.pump();
     state.samples.clear();
     final base = DateTime.now().subtract(const Duration(minutes: 10));
     for (var i = 0; i <= 200; i++) {
@@ -157,6 +163,20 @@ void main() {
       ));
     }
 
+    await tester.pumpWidget(SmartPlantApp(state: state));
+    await tester.pump();
+
+    expect(find.text('за 10 мин: +10.0 °C'), findsOneWidget);
+    expect(find.text('за 10 мин: +20%'), findsOneWidget);
+
+    state.dispose();
+  });
+
+  testWidgets('монитор показывает плашку камеры без демо-режима',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final state = await AppState.load();
+
     tester.view.physicalSize = const Size(412 * 2.75, 915 * 2.75);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -164,8 +184,8 @@ void main() {
     await tester.pumpWidget(SmartPlantApp(state: state));
     await tester.pump();
 
-    expect(find.text('за 10 мин: +10.0 °C'), findsOneWidget);
-    expect(find.text('за 10 мин: +20%'), findsOneWidget);
+    expect(find.text('Камера'), findsOneWidget);
+    expect(find.textContaining('Демо'), findsNothing);
 
     state.dispose();
   });
@@ -194,15 +214,18 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final state = await AppState.load();
 
-    state.demoMode = false;
+    tester.view.physicalSize = const Size(412 * 2.75, 915 * 2.75);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    // Первый опрос завершается после установки значений иначе
+    // он перепишет подпись связи на «Нет связи».
+    await tester.pump();
+
     state.connected = true;
     state.deviceSource = 'usb';
     state.espIp = '192.168.1.5';
     state.lastUpdate = DateTime.now();
-
-    tester.view.physicalSize = const Size(412 * 2.75, 915 * 2.75);
-    tester.view.devicePixelRatio = 2.75;
-    addTearDown(tester.view.reset);
 
     await tester.pumpWidget(SmartPlantApp(state: state));
     await tester.pump();

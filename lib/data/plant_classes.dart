@@ -125,6 +125,7 @@ const List<PlantClass> kPlantClasses = <PlantClass>[
     className: 'Pepper,_bell___Bacterial_spot',
     plant: 'Перец',
     disease: 'Бактериальная пятнистость',
+    diseaseId: 'bacterial_spot',
   ),
   PlantClass(
     className: 'Pepper,_bell___healthy',
@@ -178,6 +179,7 @@ const List<PlantClass> kPlantClasses = <PlantClass>[
     className: 'Tomato___Bacterial_spot',
     plant: 'Томат',
     disease: 'Бактериальная пятнистость',
+    diseaseId: 'bacterial_spot',
   ),
   PlantClass(
     className: 'Tomato___Early_blight',
@@ -195,11 +197,13 @@ const List<PlantClass> kPlantClasses = <PlantClass>[
     className: 'Tomato___Leaf_Mold',
     plant: 'Томат',
     disease: 'Кладоспориоз',
+    diseaseId: 'cladosporiosis',
   ),
   PlantClass(
     className: 'Tomato___Septoria_leaf_spot',
     plant: 'Томат',
     disease: 'Септориоз',
+    diseaseId: 'septoria',
   ),
   PlantClass(
     className: 'Tomato___Spider_mites Two-spotted_spider_mite',
@@ -210,12 +214,14 @@ const List<PlantClass> kPlantClasses = <PlantClass>[
   PlantClass(
     className: 'Tomato___Target_Spot',
     plant: 'Томат',
-    disease: 'Коричневая пятнистость',
+    disease: 'Точечный некроз',
+    diseaseId: 'target_spot',
   ),
   PlantClass(
     className: 'Tomato___Tomato_Yellow_Leaf_Curl_Virus',
     plant: 'Томат',
     disease: 'Жёлтая курчавость листа',
+    diseaseId: 'leaf_curl',
   ),
   PlantClass(
     className: 'Tomato___Tomato_mosaic_virus',

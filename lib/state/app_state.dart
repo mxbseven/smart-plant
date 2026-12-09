@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -31,11 +30,9 @@ class AppState extends ChangeNotifier {
   static const int maxEvents = 150;
 
   late final SharedPreferences _prefs;
-  final Random _random = Random();
 
   String espIp = '192.168.4.1';
   String camUrl = 'http://192.168.4.1:81/stream';
-  bool demoMode = true;
   String regionId = kWorldId;
   Thresholds thresholds = const Thresholds();
   AppThemeStyle themeStyle = AppThemeStyle.light;
@@ -47,7 +44,8 @@ class AppState extends ChangeNotifier {
   int humidity = 57;
 
   /// Датчик почвы присутствует: устройство шлёт значение или нет.
-  bool soilAvailable = true;
+  /// false, пока устройство не ответило.
+  bool soilAvailable = false;
 
   /// Источник показаний из ответа устройства: 'usb', 'wifi' или
   /// пустая строка, если устройство не называет себя.
@@ -69,6 +67,7 @@ class AppState extends ChangeNotifier {
   final Map<String, Violation> _active = <String, Violation>{};
   final EspBleLink _ble = EspBleLink();
   Timer? _timer;
+  var _disposed = false;
 
   static Future<AppState> load() async {
     final state = AppState._();
@@ -77,7 +76,6 @@ class AppState extends ChangeNotifier {
 
     state.espIp = prefs.getString('esp_ip') ?? state.espIp;
     state.camUrl = prefs.getString('cam_url') ?? state.camUrl;
-    state.demoMode = prefs.getBool('demo_mode') ?? state.demoMode;
     state.regionId = prefs.getString('region_id') ?? state.regionId;
     state.thresholds = Thresholds.decode(prefs.getString('thresholds'));
 
@@ -100,6 +98,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     _ble.dispose();
     super.dispose();
@@ -135,16 +134,15 @@ class AppState extends ChangeNotifier {
   // ---------------------------------------------------------------- опрос
 
   Future<void> _poll() async {
-    if (demoMode) {
-      _simulate();
-      connected = true;
-    } else if (btState == EspBleState.connected) {
+    if (btState == EspBleState.connected) {
       // Показания приходят сами по Bluetooth, опрос по HTTP не нужен.
       connected = lastUpdate != null &&
           DateTime.now().difference(lastUpdate!) < readingStaleAfter;
     } else {
       connected = await _fetchSensors();
     }
+    // Опрос может завершиться после dispose: экран закрыт, сообщать некому.
+    if (_disposed) return;
     samples.add(_sample());
     if (samples.length > maxSamples) {
       samples.removeRange(0, samples.length - maxSamples);
@@ -170,19 +168,6 @@ class AppState extends ChangeNotifier {
       return false;
     }
   }
-
-  void _simulate() {
-    soilAvailable = true;
-    soil = (soil + _drift(3)).clamp(10, 100).toInt();
-    temperature =
-        (temperature + _driftDouble(0.4)).clamp(10.0, 40.0).toDouble();
-    humidity = (humidity + _drift(3)).clamp(20, 95).toInt();
-  }
-
-  int _drift(int amplitude) => _random.nextInt(amplitude * 2 + 1) - amplitude;
-
-  double _driftDouble(double amplitude) =>
-      (_random.nextDouble() * 2 - 1) * amplitude;
 
   // ----------------------------------------------------------- пороги
 
@@ -444,11 +429,9 @@ class AppState extends ChangeNotifier {
   Future<void> updateConnection({
     required String ip,
     required String streamUrl,
-    required bool demo,
   }) async {
     espIp = ip;
     camUrl = streamUrl;
-    demoMode = demo;
     // Настройка Wi-Fi: ошибка прошлого поиска Bluetooth неактуальна.
     if (btState == EspBleState.failed) {
       btState = EspBleState.idle;
@@ -456,13 +439,12 @@ class AppState extends ChangeNotifier {
     }
     await _prefs.setString('esp_ip', espIp);
     await _prefs.setString('cam_url', camUrl);
-    await _prefs.setBool('demo_mode', demoMode);
+    if (_disposed) return;
     notifyListeners();
     await _poll();
   }
 
   Future<String> testConnection() async {
-    if (demoMode) return 'Демо-режим, запросы к плате отключены';
     try {
       final uri = Uri.parse('http://$espIp/api/sensors');
       final response = await http.get(uri).timeout(const Duration(seconds: 3));
@@ -475,17 +457,8 @@ class AppState extends ChangeNotifier {
 
   /// Поиск ESP32 по сервису показаний и подписка на его пакеты.
   ///
-  /// Демо-режим выключается: подключаемся ради настоящих показаний.
-  /// Если поиск не удался, демо возвращается, чтобы экран не пустел.
   /// Возвращает пустую строку при успехе и текст ошибки иначе.
   Future<String> connectBluetooth() async {
-    final wasDemo = demoMode;
-    if (demoMode) {
-      demoMode = false;
-      await _prefs.setBool('demo_mode', false);
-      notifyListeners();
-    }
-
     btState = EspBleState.searching;
     btMessage = 'Ищем ESP32 поблизости';
     notifyListeners();
@@ -511,10 +484,6 @@ class AppState extends ChangeNotifier {
     await _ble.disconnect();
     btState = EspBleState.failed;
     btMessage = error;
-    if (wasDemo) {
-      demoMode = true;
-      await _prefs.setBool('demo_mode', true);
-    }
     notifyListeners();
     return error;
   }
@@ -548,7 +517,6 @@ class AppState extends ChangeNotifier {
   Future<void> setAngle(int value) async {
     cameraAngle = value.clamp(0, 360).toInt();
     notifyListeners();
-    if (demoMode) return;
     try {
       await http
           .get(Uri.parse('http://$espIp/api/servo?angle=$cameraAngle'))
@@ -589,18 +557,6 @@ class AppState extends ChangeNotifier {
   void clearEvents() {
     events.clear();
     _saveEvents();
-    notifyListeners();
-  }
-
-  void setDemoValues({
-    required int newSoil,
-    required double newTemp,
-    required int newHumidity,
-  }) {
-    soil = newSoil.clamp(10, 100).toInt();
-    temperature = newTemp.clamp(10.0, 40.0).toDouble();
-    humidity = newHumidity.clamp(20, 95).toInt();
-    _checkThresholds();
     notifyListeners();
   }
 }

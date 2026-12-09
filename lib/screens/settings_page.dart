@@ -19,7 +19,6 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _ipController;
   late final TextEditingController _camController;
-  late bool _demo;
   bool _testing = false;
   String _testResult = '';
 
@@ -28,7 +27,6 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _ipController = TextEditingController(text: widget.state.espIp);
     _camController = TextEditingController(text: widget.state.camUrl);
-    _demo = widget.state.demoMode;
   }
 
   @override
@@ -56,34 +54,6 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Демо-режим',
-                          style: AppText.body
-                              .copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: Gap.xs),
-                        Text(
-                          'Показания имитируются, запросы к плате отключены',
-                          style: AppText.secondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Gap.md),
-                  Switch(
-                    value: _demo,
-                    onChanged: (value) => setState(() => _demo = value),
-                  ),
-                ],
-              ),
-              const Divider(height: Gap.xxxl),
               TextField(
                 controller: _ipController,
                 decoration: _fieldDecoration('IP-адрес устройства'),
@@ -96,7 +66,13 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: Gap.lg),
               TextField(
                 controller: _camController,
-                decoration: _fieldDecoration('URL видеопотока ESP32-CAM'),
+                decoration:
+                    _fieldDecoration('URL видеопотока: MJPEG, /stream'),
+              ),
+              const SizedBox(height: Gap.xs),
+              Text(
+                'Адрес веб-камеры или ESP32-CAM на компьютере',
+                style: AppText.caption,
               ),
               const SizedBox(height: Gap.lg),
               SizedBox(
@@ -332,7 +308,6 @@ class _SettingsPageState extends State<SettingsPage> {
     await widget.state.updateConnection(
       ip: _ipController.text.trim(),
       streamUrl: _camController.text.trim(),
-      demo: _demo,
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -347,9 +322,6 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
     await state.connectBluetooth();
-    if (!mounted) return;
-    // Подключение выключает демо-режим, переключатель повторяет состояние.
-    setState(() => _demo = state.demoMode);
   }
 }
 

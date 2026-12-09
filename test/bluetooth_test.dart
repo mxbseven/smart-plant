@@ -39,7 +39,6 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final state = await AppState.load();
 
-    state.demoMode = false;
     state.connected = true;
     state.btState = EspBleState.connected;
     state.deviceSource = 'bluetooth';
@@ -63,7 +62,6 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final state = await AppState.load();
 
-    state.demoMode = false;
     state.connected = false;
     state.btState = EspBleState.connected;
     state.deviceSource = 'bluetooth';
